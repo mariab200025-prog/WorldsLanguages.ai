@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getClientSessionToken } from '../services/apiClient';
-import { buildWsUrl } from '../utils/apiUrls';
 import {
   ApiRtcCallClient,
   clearRuntimeApiRtcConfig,
@@ -68,9 +66,6 @@ export function useGlobalChatAndCalls(options: {
   >({});
   const [groupVideoParticipants, setGroupVideoParticipants] = useState<
     Record<string, Array<{ id: string; name: string }>>
-  >({});
-  const [typingEntries, setTypingEntries] = useState<
-    Record<string, Array<{ userId: string; userName: string; expiresAt: number }>>
   >({});
 
   const [incomingCall, setIncomingCall] = useState<ActiveCallSession | null>(null);
@@ -221,7 +216,6 @@ export function useGlobalChatAndCalls(options: {
       setRooms([]);
       setLearners([]);
       setOnlineUserIds([]);
-      setTypingEntries({});
       setIncomingCall(null);
       setOutgoingCall(null);
       setActiveMedia(null);
@@ -244,7 +238,8 @@ export function useGlobalChatAndCalls(options: {
 
     const connectWs = () => {
       if (cancelled) return;
-      const wsUrl = buildWsUrl('/ws/global-chat', { token: getClientSessionToken() });
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${proto}//${window.location.host}/ws/global-chat`;
       setWsStatus(attempt === 0 ? 'connecting' : 'reconnecting');
 
       const ws = new WebSocket(wsUrl);
@@ -302,35 +297,6 @@ export function useGlobalChatAndCalls(options: {
                 return {
                   ...prev,
                   [incomingMsg.channelId]: [...list, incomingMsg].slice(-100),
-                };
-              });
-              setTypingEntries((prev) => {
-                const cur = prev[incomingMsg.channelId];
-                if (!cur || !cur.some((t) => t.userId === incomingMsg.senderId)) return prev;
-                return {
-                  ...prev,
-                  [incomingMsg.channelId]: cur.filter((t) => t.userId !== incomingMsg.senderId),
-                };
-              });
-              break;
-            }
-            case 'chat:typing': {
-              const channelId = String(msg.payload?.channelId || '');
-              const userId = String(msg.payload?.userId || '');
-              const userName = String(msg.payload?.userName || 'Learner');
-              const isTyping = Boolean(msg.payload?.isTyping);
-              if (!channelId || !userId || userId === meId) break;
-              setTypingEntries((prev) => {
-                const now = Date.now();
-                const current = (prev[channelId] ?? []).filter(
-                  (t) => t.userId !== userId && t.expiresAt > now
-                );
-                if (isTyping) {
-                  current.push({ userId, userName, expiresAt: now + 6000 });
-                }
-                return {
-                  ...prev,
-                  [channelId]: current,
                 };
               });
               break;
@@ -616,45 +582,6 @@ export function useGlobalChatAndCalls(options: {
     }
   }, [isCameraOn]);
 
-  useEffect(() => {
-    const hasActiveTyping = Object.values(typingEntries).some((arr) => arr.length > 0);
-    if (!hasActiveTyping) return;
-    const timer = window.setInterval(() => {
-      const now = Date.now();
-      setTypingEntries((prev) => {
-        let changed = false;
-        const next: Record<string, Array<{ userId: string; userName: string; expiresAt: number }>> = {};
-        for (const [k, list] of Object.entries(prev)) {
-          const alive = list.filter((item) => item.expiresAt > now);
-          if (alive.length !== list.length) changed = true;
-          if (alive.length > 0) next[k] = alive;
-        }
-        return changed ? next : prev;
-      });
-    }, 1500);
-    return () => window.clearInterval(timer);
-  }, [typingEntries]);
-
-  const sendTypingIndicator = useCallback(
-    (channelType: 'room' | 'dm', targetId: string, isTyping: boolean) => {
-      const ws = wsRef.current;
-      if (!ws || ws.readyState !== WebSocket.OPEN || !targetId) return;
-      try {
-        ws.send(JSON.stringify({ type: 'typing', channelType, targetId, isTyping }));
-      } catch {
-        // Ignore transient WebSocket send failure
-      }
-    },
-    []
-  );
-
-  const typingByChannel: Record<string, Array<{ userId: string; userName: string }>> = {};
-  for (const [channelId, list] of Object.entries(typingEntries)) {
-    if (list.length > 0) {
-      typingByChannel[channelId] = list.map(({ userId, userName }) => ({ userId, userName }));
-    }
-  }
-
   return {
     loading,
     wsStatus,
@@ -663,7 +590,6 @@ export function useGlobalChatAndCalls(options: {
     onlineUserIds,
     safety,
     messagesByChannel,
-    typingByChannel,
     groupVideoParticipants,
     incomingCall,
     outgoingCall,
@@ -682,7 +608,6 @@ export function useGlobalChatAndCalls(options: {
     reloadBootstrap,
     loadChannelHistory,
     sendMessage,
-    sendTypingIndicator,
     saveSafety,
     handleConnection,
     handleBlock,
