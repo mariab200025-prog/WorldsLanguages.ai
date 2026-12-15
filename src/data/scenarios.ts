@@ -1,3 +1,4 @@
+export const VOICE_ORB_TUTOR_IMAGE_URL = "/assets/aistudio/my-robot-avatar_2d8d09f9.webp";
 import cafeScenarioUrl from '../assets/images/scenario_cafe_table_1796582273826.jpg';
 import airportScenarioUrl from '../assets/images/scenario_airport_lounge_1796582273424.jpg';
 import type { ScenarioConfig } from '../types';
