@@ -670,20 +670,6 @@ export function LiveSpeakingRoom({
     return 'IDLE';
   }, [lastReplyExplaining, overrideTutorState, phase]);
 
-  const isLastReplyQuestion = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      const m = messages[i];
-      if (m.role === 'assistant') {
-        return Boolean(
-          m.tutorExpression === 'curious' ||
-            m.followUpPrompt ||
-            m.text.trim().endsWith('?')
-        );
-      }
-    }
-    return false;
-  }, [messages]);
-
   const handleStartOrToggleSpeaking = useCallback(async () => {
     tts.unlock();
     setApiError(null);
@@ -1462,7 +1448,6 @@ export function LiveSpeakingRoom({
                 micEnergyRef={vad.rmsRef}
                 targetLangName={targetLang.name}
                 sessionActive={sessionActive}
-                isQuestion={isLastReplyQuestion}
                 onStartSpeaking={handlePrimaryAction}
               />
 
@@ -1530,9 +1515,6 @@ export function LiveSpeakingRoom({
               isDark={isDark}
               barsRef={vad.barsRef}
               rmsRef={vad.rmsRef}
-              visemesRef={vad.visemesRef}
-              isAudioSpeaking={tts.isSpeaking}
-              isQuestion={isLastReplyQuestion}
               subscribeTelemetry={vad.subscribeTelemetry}
               getTelemetry={vad.getTelemetry}
               vadThreshold={settings.vadThreshold}
