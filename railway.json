@@ -1,8 +1,8 @@
 {
-  "$schema": "https://railway.com/railway.schema.json",
+  "$schema": "https://railway.com",
   "build": {
     "builder": "RAILPACK",
-    "buildCommand": "npm install && npm run build"
+    "buildCommand": "npm install --legacy-peer-deps && npm run build"
   },
   "deploy": {
     "startCommand": "npm start",
