@@ -1,15 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import type apiRTC from '@apirtc/apirtc';
-import type {
-  Conversation,
-  Session,
-  Stream,
-  StreamInfo,
-  UserAgent,
+import apiRTC, {
+  type Conversation,
+  type Session,
+  type Stream,
+  type StreamInfo,
+  type UserAgent,
 } from '@apirtc/apirtc';
 import type { RemoteVideoTile } from '../types';
-import { buildApiUrl } from '../utils/apiUrls';
-import { getClientAuthHeaders } from './apiClient';
 import {
   buildLocalVideoConstraintAttempts,
   checkMediaEnvironment,
@@ -86,29 +83,13 @@ function notifyConfigListeners(): void {
   }
 }
 
-let loadedApiRtcSdk: typeof apiRTC | null = null;
-let apiRtcImportPromise: Promise<typeof apiRTC> | null = null;
-
-export async function ensureApiRtcLoaded(): Promise<typeof apiRTC> {
-  if (loadedApiRtcSdk) return loadedApiRtcSdk;
-  if (!apiRtcImportPromise) {
-    apiRtcImportPromise = import('@apirtc/apirtc').then((mod) => {
-      const candidate = (mod as unknown as { default?: unknown }).default ?? mod;
-      const resolved = resolveApiRtcSdk(candidate, (globalThis as { apiRTC?: unknown }).apiRTC);
-      loadedApiRtcSdk = (resolved ?? candidate) as typeof apiRTC;
-      return loadedApiRtcSdk;
-    });
-  }
-  return apiRtcImportPromise;
-}
-
-export function getResolvedApiRtcSdk(): typeof apiRTC | null {
+export function getResolvedApiRtcSdk(): typeof apiRTC {
   const globalSdk =
     typeof globalThis !== 'undefined'
       ? (globalThis as { apiRTC?: unknown }).apiRTC
       : undefined;
-  const resolved = resolveApiRtcSdk(loadedApiRtcSdk, globalSdk);
-  return (resolved ?? loadedApiRtcSdk ?? null) as typeof apiRTC | null;
+  const resolved = resolveApiRtcSdk(apiRTC, globalSdk);
+  return (resolved ?? apiRTC) as typeof apiRTC;
 }
 
 function getBuildTimeApiRtcKey(): string {
@@ -141,9 +122,8 @@ export async function ensureApiRtcRuntimeConfig(forceRefresh = false): Promise<b
 
   runtimeConfigPromise = (async () => {
     try {
-      const res = await fetch(buildApiUrl('/api/global-chat/rtc-config'), {
+      const res = await fetch('/api/global-chat/rtc-config', {
         credentials: 'include',
-        headers: getClientAuthHeaders(),
         cache: 'no-store',
       });
       if (!res.ok) return isApiRtcConfigured();
@@ -324,7 +304,6 @@ export class ApiRtcCallClient {
     this.reconnectAttempts = 0;
     this.desiredCameraOn = !opts.audioOnly;
     this.desiredMicMuted = false;
-    await ensureApiRtcLoaded();
     await ensureApiRtcRuntimeConfig();
     await this.connectInternal(opts);
   }
@@ -451,7 +430,7 @@ export class ApiRtcCallClient {
       return;
     }
 
-    const sdk = getResolvedApiRtcSdk() ?? (await ensureApiRtcLoaded());
+    const sdk = getResolvedApiRtcSdk();
     if (!isWebRtcSupported(sdk) || typeof sdk?.UserAgent !== 'function') {
       opts.onPhaseChange('error', 'WebRTC is not supported in this browser.');
       opts.onError(
