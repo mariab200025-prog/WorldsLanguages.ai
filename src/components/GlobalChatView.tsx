@@ -256,7 +256,6 @@ interface GlobalChatViewProps {
   onlineUserIds: string[];
   safety: SafetyProfileSettings;
   messagesByChannel: Record<string, GlobalChatMessage[]>;
-  typingByChannel?: Record<string, Array<{ userId: string; userName: string }>>;
   groupVideoParticipants: Record<string, Array<{ id: string; name: string }>>;
   incomingCall: ActiveCallSession | null;
   outgoingCall: ActiveCallSession | null;
@@ -279,7 +278,6 @@ interface GlobalChatViewProps {
     targetId: string,
     text: string
   ) => Promise<GlobalChatMessage>;
-  onSendTyping?: (channelType: 'room' | 'dm', targetId: string, isTyping: boolean) => void;
   onSaveSafety: (next: {
     ageGroup: AgeGroup;
     privateCallPolicy: PrivateCallPolicy;
@@ -311,7 +309,6 @@ export function GlobalChatView({
   onlineUserIds,
   safety,
   messagesByChannel,
-  typingByChannel = {},
   groupVideoParticipants,
   activeMedia,
   callPhase,
@@ -328,7 +325,6 @@ export function GlobalChatView({
   onNavigate,
   onLoadChannelHistory,
   onSendMessage,
-  onSendTyping,
   onSaveSafety,
   onConnectionAction,
   onBlockLearner,
@@ -406,69 +402,15 @@ export function GlobalChatView({
     }
   }, [isSignedIn, authUser, selectedChannel, onLoadChannelHistory]);
 
-  const activeTypingUsers = useMemo(
-    () => (activeChannelKey ? typingByChannel[activeChannelKey] ?? [] : []),
-    [typingByChannel, activeChannelKey]
-  );
-
-  const lastTypingEmitRef = useRef<{ key: string; ts: number }>({ key: '', ts: 0 });
-  const idleTypingTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const channelType = selectedChannel.type;
-    const targetId = selectedChannel.targetId;
-    return () => {
-      if (idleTypingTimerRef.current !== null) {
-        window.clearTimeout(idleTypingTimerRef.current);
-        idleTypingTimerRef.current = null;
-      }
-      if (targetId) {
-        onSendTyping?.(channelType, targetId, false);
-      }
-    };
-  }, [selectedChannel.type, selectedChannel.targetId, onSendTyping]);
-
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeMessages.length]);
-
-  const handleDraftChange = (nextValue: string) => {
-    setDraftText(nextValue);
-    if (!onSendTyping || activeDmPeer?.blockedEitherWay) return;
-    if (idleTypingTimerRef.current !== null) {
-      window.clearTimeout(idleTypingTimerRef.current);
-      idleTypingTimerRef.current = null;
-    }
-    const clean = nextValue.trim();
-    if (!clean) {
-      lastTypingEmitRef.current = { key: '', ts: 0 };
-      onSendTyping(selectedChannel.type, selectedChannel.targetId, false);
-      return;
-    }
-    const now = Date.now();
-    const key = `${selectedChannel.type}:${selectedChannel.targetId}`;
-    if (lastTypingEmitRef.current.key !== key || now - lastTypingEmitRef.current.ts > 1800) {
-      lastTypingEmitRef.current = { key, ts: now };
-      onSendTyping(selectedChannel.type, selectedChannel.targetId, true);
-    }
-    idleTypingTimerRef.current = window.setTimeout(() => {
-      onSendTyping(selectedChannel.type, selectedChannel.targetId, false);
-      lastTypingEmitRef.current = { key: '', ts: 0 };
-      idleTypingTimerRef.current = null;
-    }, 2800);
-  };
 
   const handleSend = async () => {
     const clean = draftText.trim();
     if (!clean || sending) return;
     setComposerError(null);
     setSending(true);
-    if (idleTypingTimerRef.current !== null) {
-      window.clearTimeout(idleTypingTimerRef.current);
-      idleTypingTimerRef.current = null;
-    }
-    lastTypingEmitRef.current = { key: '', ts: 0 };
-    onSendTyping?.(selectedChannel.type, selectedChannel.targetId, false);
     try {
       await onSendMessage(selectedChannel.type, selectedChannel.targetId, clean);
       setDraftText('');
@@ -1310,20 +1252,7 @@ export function GlobalChatView({
             </div>
 
             {/* Message Input Bar */}
-            <div className="border-t border-slate-200 px-4 pt-1.5 pb-3 dark:border-slate-800">
-              <div
-                data-testid="global-chat-typing-indicator"
-                aria-live="polite"
-                className="mb-1 flex min-h-[18px] items-center text-[11px] text-slate-500 dark:text-slate-400"
-              >
-                {activeTypingUsers.length === 1
-                  ? `${activeTypingUsers[0].userName} is typing...`
-                  : activeTypingUsers.length === 2
-                    ? `${activeTypingUsers[0].userName} and ${activeTypingUsers[1].userName} are typing...`
-                    : activeTypingUsers.length > 2
-                      ? `${activeTypingUsers.length} learners are typing...`
-                      : null}
-              </div>
+            <div className="border-t border-slate-200 px-4 py-3 dark:border-slate-800">
               {composerError && (
                 <p className="mb-2 text-xs font-medium text-rose-600 dark:text-rose-400">
                   {composerError}
@@ -1340,15 +1269,7 @@ export function GlobalChatView({
                   type="text"
                   data-testid="global-chat-input"
                   value={draftText}
-                  onChange={(e) => handleDraftChange(e.target.value)}
-                  onBlur={() => {
-                    if (idleTypingTimerRef.current !== null) {
-                      window.clearTimeout(idleTypingTimerRef.current);
-                      idleTypingTimerRef.current = null;
-                    }
-                    lastTypingEmitRef.current = { key: '', ts: 0 };
-                    onSendTyping?.(selectedChannel.type, selectedChannel.targetId, false);
-                  }}
+                  onChange={(e) => setDraftText(e.target.value)}
                   placeholder={
                     activeDmPeer?.blockedEitherWay
                       ? 'Messaging is blocked between these accounts'
