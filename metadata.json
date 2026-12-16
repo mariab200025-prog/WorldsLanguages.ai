@@ -1,0 +1,6 @@
+{
+  "name": "WorldsLanguages.com",
+  "description": "Global AI-powered language learning platform with 150+ languages, interactive animated tutor conversations, Grammar Studio, Vocabulary Generator, Quizzes, Pronunciation Coach, and Global Live Chat.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
