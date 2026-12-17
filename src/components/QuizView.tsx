@@ -1,4 +1,3 @@
-
 import { useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -50,14 +49,8 @@ import type {
   VoiceSettings,
 } from '../types';
 
-/**
- * Converts API values, topic objects and other unknown values
- * into safe strings so React never tries to render an object.
- */
 function safeQuizText(value: unknown): string {
-  if (typeof value === 'string') {
-    return value.trim();
-  }
+  if (typeof value === 'string') return value.trim();
 
   if (typeof value === 'number' || typeof value === 'boolean') {
     return String(value);
@@ -66,7 +59,7 @@ function safeQuizText(value: unknown): string {
   if (value && typeof value === 'object') {
     const item = value as Record<string, unknown>;
 
-    const fields = [
+    for (const field of [
       'title',
       'label',
       'name',
@@ -75,9 +68,7 @@ function safeQuizText(value: unknown): string {
       'question',
       'text',
       'description',
-    ];
-
-    for (const field of fields) {
+    ]) {
       const candidate = item[field];
 
       if (
@@ -231,11 +222,12 @@ export function QuizView({
     setBatchProgress(null);
   };
 
+  // Faster retry: maximum 2 attempts instead of 3.
   const fetchQuizBatchWithRetry = async (
     payload: Parameters<typeof fetchQuizQuestions>[0],
     signal: AbortSignal
   ) => {
-    const maxAttempts = 3;
+    const maxAttempts = 2;
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -277,19 +269,18 @@ export function QuizView({
         }
 
         await new Promise<void>((resolve, reject) => {
-          const timer = globalThis.setTimeout(
-            resolve,
-            600 * attempt
-          );
+          const timer = globalThis.setTimeout(() => {
+            signal.removeEventListener('abort', onAbort);
+            resolve();
+          }, 350 * attempt);
 
           const onAbort = () => {
             globalThis.clearTimeout(timer);
+            signal.removeEventListener('abort', onAbort);
             reject(new DOMException('Aborted', 'AbortError'));
           };
 
-          signal.addEventListener('abort', onAbort, {
-            once: true,
-          });
+          signal.addEventListener('abort', onAbort, { once: true });
         });
       }
     }
@@ -298,6 +289,7 @@ export function QuizView({
   };
 
   const handleGenerateQuiz = async () => {
+    // Stop any previous generation before starting a new one.
     abortRef.current?.abort();
 
     const controller = new AbortController();
@@ -311,10 +303,7 @@ export function QuizView({
       )
     );
 
-    const effectiveBatchCap = Math.min(
-      10,
-      MAX_QUIZ_BATCH_SIZE
-    );
+    const effectiveBatchCap = Math.min(10, MAX_QUIZ_BATCH_SIZE);
 
     const batches = planBatchSizes(
       safeTotal,
@@ -355,11 +344,14 @@ export function QuizView({
       ...otherTopicHistory
         .slice(-20)
         .map((entry) => safeQuizText(entry.questionText)),
-    ].filter(Boolean).slice(-75);
+    ]
+      .filter(Boolean)
+      .slice(-75);
 
-    const sessionNonce = `qz_${Date.now()}_${Math.random()
+    // A fresh session ID is created for EVERY generation.
+    const sessionNonce = `quiz_${Date.now()}_${Math.random()
       .toString(36)
-      .slice(2, 8)}`;
+      .slice(2, 12)}`;
 
     setLoading(true);
     setError(null);
@@ -370,15 +362,11 @@ export function QuizView({
     setDraftTextAnswer('');
     setCurrentIndex(0);
     setQuizSavedFeedback(false);
-    setBatchProgress({
-      done: 0,
-      total: safeTotal,
-    });
+    setBatchProgress({ done: 0, total: safeTotal });
+    setQuestions([]);
 
     const allItems: QuizQuestionItem[] = [];
     const newHistoryEntries: QuizQuestionHistoryEntry[] = [];
-
-    setQuestions([]);
 
     const pushUniqueBatch = (
       rawList: Array<Omit<QuizQuestionItem, 'id'>>
@@ -386,29 +374,19 @@ export function QuizView({
       const mapped: QuizQuestionItem[] = rawList.map(
         (item, index) => ({
           ...item,
-
           id: `qq_${Date.now()}_${allItems.length + index + 1}`,
-
           question: safeQuizText(item.question),
-
-          nativeTranslation: safeQuizText(
-            item.nativeTranslation
-          ),
-
+          nativeTranslation: safeQuizText(item.nativeTranslation),
           correctAnswer: safeQuizText(item.correctAnswer),
-
           explanation: safeQuizText(item.explanation),
-
           explanationTranslation: safeQuizText(
             item.explanationTranslation
           ),
-
           options: Array.isArray(item.options)
             ? item.options
                 .map((option) => safeQuizText(option))
                 .filter(Boolean)
             : [],
-
           difficulty: effectiveLevel,
           topic: effectiveTopic,
         })
@@ -452,11 +430,31 @@ export function QuizView({
       });
     };
 
+    const makePayload = (
+      count: number,
+      batchId: string
+    ): Parameters<typeof fetchQuizQuestions>[0] => ({
+      targetLang: targetLang.name,
+      nativeLang: explanationLang.name,
+      level: effectiveLevel,
+      topic: effectiveTopic,
+      count,
+      questionTypes: selectedTypes,
+      includeTranslation: settings.showTranslations,
+      excludeQuestions: excludePrompts.slice(-75),
+      sessionNonce: `${sessionNonce}_${batchId}`,
+    });
+
     try {
+      /*
+       * FAST GENERATION:
+       * Two requests run together instead of waiting for every
+       * individual batch to finish before starting the next one.
+       */
       for (
         let batchIndex = 0;
         batchIndex < batches.length;
-        batchIndex += 1
+        batchIndex += 2
       ) {
         if (
           controller.signal.aborted ||
@@ -465,34 +463,38 @@ export function QuizView({
           break;
         }
 
-        const batchSize = batches[batchIndex];
-
-        const response = await fetchQuizBatchWithRetry(
-          {
-            targetLang: targetLang.name,
-            nativeLang: explanationLang.name,
-            level: effectiveLevel,
-            topic: effectiveTopic,
-            count: batchSize,
-            questionTypes: selectedTypes,
-            includeTranslation: settings.showTranslations,
-            excludeQuestions: excludePrompts.slice(-75),
-            sessionNonce: `${sessionNonce}_b${batchIndex}`,
-          },
-          controller.signal
+        const currentBatchGroup = batches.slice(
+          batchIndex,
+          batchIndex + 2
         );
 
-        const rawList = Array.isArray(response.questions)
-          ? response.questions
-          : [];
+        const responses = await Promise.all(
+          currentBatchGroup.map((batchSize, groupIndex) =>
+            fetchQuizBatchWithRetry(
+              makePayload(
+                batchSize,
+                `batch_${batchIndex + groupIndex}_${Date.now()}`
+              ),
+              controller.signal
+            )
+          )
+        );
 
-        pushUniqueBatch(rawList);
+        if (controller.signal.aborted) break;
 
-        if (rawList.length === 0) break;
+        // Process results in a stable order and filter duplicates.
+        for (const response of responses) {
+          if (allItems.length >= safeTotal) break;
+
+          const rawList = Array.isArray(response.questions)
+            ? response.questions
+            : [];
+
+          pushUniqueBatch(rawList);
+        }
       }
 
-      // Fetch replacement questions if duplicate filtering
-      // leaves fewer questions than the requested total.
+      // Request replacement questions if duplicates were filtered.
       let replacementTries = 0;
 
       while (
@@ -508,17 +510,10 @@ export function QuizView({
         );
 
         const response = await fetchQuizBatchWithRetry(
-          {
-            targetLang: targetLang.name,
-            nativeLang: explanationLang.name,
-            level: effectiveLevel,
-            topic: effectiveTopic,
-            count: deficit,
-            questionTypes: selectedTypes,
-            includeTranslation: settings.showTranslations,
-            excludeQuestions: excludePrompts.slice(-75),
-            sessionNonce: `${sessionNonce}_r${replacementTries}`,
-          },
+          makePayload(
+            deficit,
+            `replacement_${replacementTries}_${Date.now()}`
+          ),
           controller.signal
         );
 
@@ -549,10 +544,16 @@ export function QuizView({
         setErrorCode('EMPTY_QUIZ_RESPONSE');
 
         setError(
-          'Could not generate valid unique quiz questions for this topic right now. Please try again or adjust the topic/difficulty.'
+          'Could not generate unique questions right now. Please try again or change the topic.'
         );
       } else if (!controller.signal.aborted) {
         setSubTab('runner');
+
+        if (allItems.length < safeTotal) {
+          setError(
+            `Generated ${allItems.length} unique questions out of ${safeTotal}. Try Generate New Quiz for more.`
+          );
+        }
       }
     } catch (err) {
       if (newHistoryEntries.length > 0) {
@@ -599,10 +600,7 @@ export function QuizView({
   const isCurrentCorrect = useMemo(() => {
     if (!activeQuestion || !isChecked) return false;
 
-    return evaluateQuizAnswer(
-      activeQuestion,
-      activeAnswer
-    );
+    return evaluateQuizAnswer(activeQuestion, activeAnswer);
   }, [activeAnswer, activeQuestion, isChecked]);
 
   const speakQuestionAloud = (text: string) => {
@@ -735,9 +733,7 @@ export function QuizView({
           nativeTranslation: safeQuizText(
             question.nativeTranslation
           ),
-          correctAnswer: safeQuizText(
-            question.correctAnswer
-          ),
+          correctAnswer: safeQuizText(question.correctAnswer),
           explanation: safeQuizText(question.explanation),
           explanationTranslation: safeQuizText(
             question.explanationTranslation
@@ -885,10 +881,7 @@ export function QuizView({
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 >
                   {SAFE_QUIZ_TOPICS.map((item) => (
-                    <option
-                      key={item.id}
-                      value={item.label}
-                    >
+                    <option key={item.id} value={item.label}>
                       {item.label}
                     </option>
                   ))}
@@ -947,10 +940,7 @@ export function QuizView({
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 >
                   {TUTOR_VOICE_PROFILES.map((voice) => (
-                    <option
-                      key={voice.id}
-                      value={voice.id}
-                    >
+                    <option key={voice.id} value={voice.id}>
                       {voice.displayName} ({voice.gender === 'female' ? 'Female' : 'Male'}) · {voice.accentLabel}
                     </option>
                   ))}
@@ -993,9 +983,7 @@ export function QuizView({
               </span>
 
               {QUESTION_TYPE_OPTIONS.map((questionType) => {
-                const active = selectedTypes.includes(
-                  questionType.id
-                );
+                const active = selectedTypes.includes(questionType.id);
 
                 return (
                   <button
@@ -1049,9 +1037,7 @@ export function QuizView({
                     value={speechRate}
                     onChange={(event) =>
                       onUpdateSettings({
-                        speechRate: parseFloat(
-                          event.target.value
-                        ),
+                        speechRate: parseFloat(event.target.value),
                       })
                     }
                     className="studio-slider w-20"
@@ -1097,6 +1083,10 @@ export function QuizView({
 
               <span>
                 Creating {questionCount} {effectiveLevel} questions on {effectiveTopic}...
+              </span>
+
+              <span className="text-[11px]">
+                Preparing fresh questions...
               </span>
             </div>
           ) : finishedResult ? (
@@ -1219,9 +1209,7 @@ export function QuizView({
                       dir={explanationLang.dir}
                       className="text-xs text-slate-500 dark:text-slate-400"
                     >
-                      {safeQuizText(
-                        activeQuestion.nativeTranslation
-                      )}
+                      {safeQuizText(activeQuestion.nativeTranslation)}
                     </p>
                   )}
               </div>
@@ -1229,50 +1217,45 @@ export function QuizView({
               {activeQuestion.options &&
               activeQuestion.options.length > 0 ? (
                 <div className="grid gap-2.5 sm:grid-cols-2">
-                  {activeQuestion.options.map(
-                    (option, index) => {
-                      const optionText = safeQuizText(option);
+                  {activeQuestion.options.map((option, index) => {
+                    const optionText = safeQuizText(option);
+                    const picked = activeAnswer === optionText;
 
-                      const picked = activeAnswer === optionText;
+                    const rightOption =
+                      optionText.trim().toLowerCase() ===
+                      safeQuizText(activeQuestion.correctAnswer)
+                        .trim()
+                        .toLowerCase();
 
-                      const rightOption =
-                        optionText.trim().toLowerCase() ===
-                        safeQuizText(
-                          activeQuestion.correctAnswer
-                        ).trim().toLowerCase();
+                    let className =
+                      'border-slate-200 bg-white text-slate-800 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 
-                      let className =
-                        'border-slate-200 bg-white text-slate-800 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
-
-                      if (isChecked) {
-                        if (rightOption) {
-                          className =
-                            'border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-200';
-                        } else if (picked) {
-                          className =
-                            'border-red-400 bg-red-50 text-red-900 dark:border-red-700 dark:bg-red-950/40 dark:text-red-200';
-                        } else {
-                          className =
-                            'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-500';
-                        }
+                    if (isChecked) {
+                      if (rightOption) {
+                        className =
+                          'border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-200';
+                      } else if (picked) {
+                        className =
+                          'border-red-400 bg-red-50 text-red-900 dark:border-red-700 dark:bg-red-950/40 dark:text-red-200';
+                      } else {
+                        className =
+                          'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-500';
                       }
-
-                      return (
-                        <button
-                          key={`${index}-${optionText}`}
-                          type="button"
-                          disabled={isChecked}
-                          onClick={() =>
-                            handleSelectOption(optionText)
-                          }
-                          dir={targetLang.dir}
-                          className={`rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${className}`}
-                        >
-                          {optionText}
-                        </button>
-                      );
                     }
-                  )}
+
+                    return (
+                      <button
+                        key={`${index}-${optionText}`}
+                        type="button"
+                        disabled={isChecked}
+                        onClick={() => handleSelectOption(optionText)}
+                        dir={targetLang.dir}
+                        className={`rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors ${className}`}
+                      >
+                        {optionText}
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
                 <form
@@ -1283,9 +1266,7 @@ export function QuizView({
                     type="text"
                     disabled={isChecked}
                     value={
-                      isChecked
-                        ? activeAnswer
-                        : draftTextAnswer
+                      isChecked ? activeAnswer : draftTextAnswer
                     }
                     onChange={(event) =>
                       setDraftTextAnswer(event.target.value)
@@ -1334,9 +1315,7 @@ export function QuizView({
                         dir={explanationLang.dir}
                         className="text-slate-700 dark:text-slate-300"
                       >
-                        {safeQuizText(
-                          activeQuestion.explanation
-                        )}
+                        {safeQuizText(activeQuestion.explanation)}
                       </p>
 
                       {settings.showTranslations &&
@@ -1406,18 +1385,14 @@ export function QuizView({
 
                       <p className="text-slate-500 tabular-nums dark:text-slate-400">
                         {savedQuiz.questions.length} questions ·{' '}
-                        {new Date(
-                          savedQuiz.savedAt
-                        ).toLocaleDateString()}
+                        {new Date(savedQuiz.savedAt).toLocaleDateString()}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() =>
-                          handleLoadSavedQuiz(savedQuiz)
-                        }
+                        onClick={() => handleLoadSavedQuiz(savedQuiz)}
                         className="rounded-lg bg-blue-700 px-3 py-1.5 font-semibold text-white hover:bg-blue-800"
                       >
                         Practice
