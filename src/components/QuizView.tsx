@@ -45,38 +45,7 @@ import type {
   SavedQuizItem,
   VoiceSettings,
 } from '../types';
-function safeQuizText(value: unknown): string {
-  if (value === null || value === undefined) return '';
 
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value);
-  }
-
-  if (typeof value === 'object') {
-    const item = value as Record<string, unknown>;
-
-    for (const key of [
-      'title',
-      'description',
-      'question',
-      'text',
-      'content',
-      'label',
-      'name',
-      'value',
-    ]) {
-      if (item[key] !== undefined && item[key] !== null) {
-        const result = safeQuizText(item[key]);
-        if (result.trim()) return result;
-      }
-    }
-
-    return '';
-  }
-
-  return '';
-}
 interface QuizViewProps {
   nativeLang: LanguageConfig;
   targetLang: LanguageConfig;
@@ -126,7 +95,7 @@ export function QuizView({
   onNavigate,
 }: QuizViewProps) {
   const [subTab, setSubTab] = useState<'runner' | 'saved'>('runner');
-  const [topic, setTopic] = useState<string>(QUIZ_TOPICS[0]);
+  const [topic, setTopic] = useState<string>(safeQuizText(QUIZ_TOPICS[0]));
   const [customTopic, setCustomTopic] = useState('');
   const [questionCount, setQuestionCount] = useState<number>(10);
   const [selectedTypes, setSelectedTypes] = useState<QuizQuestionType[]>([
@@ -262,7 +231,7 @@ export function QuizView({
     setQuestions([]);
 
     const pushUniqueBatch = (rawList: Array<Omit<QuizQuestionItem, 'id'>>) => {
-      const mapped = rawList.map((item, idx) => ({
+     const mapped = rawList.map((item, idx) => ({
   ...item,
   id: `qq_${Date.now()}_${allItems.length + idx + 1}`,
   question: safeQuizText(item.question),
@@ -583,12 +552,22 @@ export function QuizView({
                   }}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 >
-                  {QUIZ_TOPICS.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+                 {QUIZ_TOPICS.map((t, index) => {
+  const topicLabel = safeQuizText(t);
+
+  return (
+    <option
+      key={
+        typeof t === 'object' && t !== null && 'id' in t
+          ? String(t.id)
+          : `${topicLabel}-${index}`
+      }
+      value={topicLabel}
+    >
+      {topicLabel}
+    </option>
+  );
+})}
               </div>
 
               <div className="space-y-1">
