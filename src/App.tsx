@@ -1,3 +1,4 @@
+
 import { AdBanner } from './components/AdBanner';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -92,6 +93,7 @@ const AboutView = lazy(() =>
 const SettingsView = lazy(() =>
   import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
 );
+
 import type {
   ActivityEvent,
   AuthUserSummary,
@@ -1202,6 +1204,14 @@ function LingoWorldShell() {
 
         {/* Active Route Viewport */}
         <main className="flex-1 min-h-0 px-4 pt-5 pb-20 sm:px-6">
+
+          {/* Global Advertisement: hidden only on About page */}
+          {activeView !== 'about' && (
+            <div className="mb-4 w-full">
+              <AdBanner show={true} placement="global" />
+            </div>
+          )}
+
           <Suspense
             fallback={
               <div className="flex min-h-[320px] flex-col items-center justify-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
