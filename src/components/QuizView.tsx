@@ -35,7 +35,6 @@ import {
   resolveLearningDifficulty,
 } from '../utils/learningUtils';
 import { SharedLearningSettingsBar } from './SharedLearningSettingsBar';
-import { AdBanner } from './AdBanner';
 
 import type {
   LanguageConfig,
@@ -1458,7 +1457,6 @@ export function QuizView({
         </div>
       )}
 
-      <AdBanner placement="quiz-footer" />
     </div>
   );
 }
