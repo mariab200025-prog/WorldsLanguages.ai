@@ -274,3 +274,10 @@ export const GRAMMAR_TOPICS: GrammarTopicConfig[] = [
     summary: 'Talking about realistic possibilities, wishes, and imaginary scenarios.',
   },
 ];
+export const WEBSITE_LOGO_URL = "/assets/aistudio/image_595ed627.png";
+export const ABOUT_CREATOR_IMAGE_URL = "/assets/aistudio/sajid_khan_42613226.png";
+export const AI_CHAT_IMAGE_URL = "/assets/aistudio/AI_Language_Chat_04bf080d.jpeg";
+export const GLOBAL_LIVE_CHAT_IMAGE_URL = "/assets/aistudio/Global_Live_Chat_17edc939.jpeg";
+export const GRAMMAR_STUDIO_IMAGE_URL = "/assets/aistudio/Grammar_Studio_1f5f6363.png";
+export const QUIZ_STUDIO_IMAGE_URL = "/assets/aistudio/Interactive_Quiz_Studio_Workspace_435c34b2.png";
+export const SPEAKING_PRACTICE_IMAGE_URL = "/assets/aistudio/Live_Speaking_Room_5050a18a.jpeg";
