@@ -33,6 +33,7 @@ import {
   resolveLearningDifficulty,
 } from '../utils/learningUtils';
 import { SharedLearningSettingsBar } from './SharedLearningSettingsBar';
+import { AdBanner } from './AdBanner';
 import type {
   LanguageConfig,
   NavView,
@@ -141,13 +142,58 @@ export function QuizView({
     setLoading(false);
   };
 
+  const fetchQuizBatchWithRetry = async (
+    payload: Parameters<typeof fetchQuizQuestions>[0],
+    signal: AbortSignal
+  ) => {
+    const maxAttempts = 3;
+    let lastErr: unknown;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      if (signal.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      try {
+        return await fetchQuizQuestions(payload, signal);
+      } catch (err) {
+        lastErr = err;
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          throw err;
+        }
+        const status = err instanceof ApiClientError ? err.status : 0;
+        const code = err instanceof ApiClientError ? err.code || '' : '';
+        const isRetryable =
+          status === 0 ||
+          status === 429 ||
+          status >= 500 ||
+          code === 'EMPTY_QUIZ_RESPONSE' ||
+          code === 'RATE_LIMITED' ||
+          code === 'PROVIDER_UNAVAILABLE' ||
+          code === 'NETWORK_ERROR' ||
+          (err instanceof DOMException && err.name === 'TimeoutError');
+        if (!isRetryable || attempt === maxAttempts) {
+          throw err;
+        }
+        await new Promise<void>((resolve, reject) => {
+          const timer = globalThis.setTimeout(resolve, 600 * attempt);
+          const onAbort = () => {
+            globalThis.clearTimeout(timer);
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          signal.addEventListener('abort', onAbort, { once: true });
+        });
+      }
+    }
+    throw lastErr;
+  };
+
   const handleGenerateQuiz = async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
 
     const safeTotal = Math.max(1, Math.min(MAX_QUIZ_TOTAL_COUNT, Math.round(questionCount || 10)));
-    const batches = planBatchSizes(safeTotal, MAX_QUIZ_BATCH_SIZE, MAX_QUIZ_TOTAL_COUNT);
+    const effectiveBatchCap = Math.min(10, MAX_QUIZ_BATCH_SIZE);
+    const batches = planBatchSizes(safeTotal, effectiveBatchCap, MAX_QUIZ_TOTAL_COUNT);
 
     const priorLangHistory = quizQuestionHistory.filter(
       (entry) => entry.targetLangCode.toLowerCase() === targetLang.code.toLowerCase()
@@ -214,7 +260,7 @@ export function QuizView({
       for (let bIdx = 0; bIdx < batches.length; bIdx += 1) {
         if (controller.signal.aborted || allItems.length >= safeTotal) break;
         const batchSize = batches[bIdx];
-        const res = await fetchQuizQuestions(
+        const res = await fetchQuizBatchWithRetry(
           {
             targetLang: targetLang.name,
             nativeLang: explanationLang.name,
@@ -237,8 +283,8 @@ export function QuizView({
       let replacementTries = 0;
       while (allItems.length < safeTotal && replacementTries < 2 && !controller.signal.aborted) {
         replacementTries += 1;
-        const deficit = Math.min(MAX_QUIZ_BATCH_SIZE, safeTotal - allItems.length);
-        const res = await fetchQuizQuestions(
+        const deficit = Math.min(effectiveBatchCap, safeTotal - allItems.length);
+        const res = await fetchQuizBatchWithRetry(
           {
             targetLang: targetLang.name,
             nativeLang: explanationLang.name,
@@ -261,14 +307,26 @@ export function QuizView({
       if (newHistoryEntries.length > 0) {
         onRecordQuizQuestions(newHistoryEntries);
       }
-      setSubTab('runner');
+
+      if (allItems.length === 0 && !controller.signal.aborted) {
+        setErrorCode('EMPTY_QUIZ_RESPONSE');
+        setError(
+          'Could not generate valid unique quiz questions for this topic right now. Please try again or adjust the topic/difficulty.'
+        );
+      } else {
+        setSubTab('runner');
+      }
     } catch (err) {
       if (newHistoryEntries.length > 0) {
         onRecordQuizQuestions(newHistoryEntries);
       }
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         setErrorCode(err instanceof ApiClientError ? err.code || String(err.status) : null);
-        setError(err instanceof Error ? err.message : 'Unable to generate quiz questions.');
+        setError(
+          err instanceof Error && err.message.trim()
+            ? err.message
+            : 'Unable to generate quiz questions right now. Please try again.'
+        );
       }
     } finally {
       if (abortRef.current === controller) {
@@ -444,15 +502,27 @@ export function QuizView({
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
-          {onNavigate && (errorCode === 'AUTH_REQUIRED' || errorCode === '401') && (
-            <button
-              type="button"
-              onClick={() => onNavigate('profile')}
-              className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
-            >
-              Sign in
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {onNavigate && (errorCode === 'AUTH_REQUIRED' || errorCode === '401') && (
+              <button
+                type="button"
+                onClick={() => onNavigate('profile')}
+                className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
+              >
+                Sign in
+              </button>
+            )}
+            {!loading && errorCode !== 'AUTH_REQUIRED' && errorCode !== '401' && (
+              <button
+                type="button"
+                onClick={() => void handleGenerateQuiz()}
+                className="inline-flex items-center gap-1 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-900 dark:bg-red-700 dark:hover:bg-red-600"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Retry</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -896,6 +966,8 @@ export function QuizView({
           </section>
         </div>
       )}
+
+      <AdBanner placement="quiz-footer" />
     </div>
   );
 }
