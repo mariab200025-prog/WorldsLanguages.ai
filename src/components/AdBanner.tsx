@@ -9,8 +9,8 @@ export const AdBanner: React.FC = () => {
 
     const configScript = document.createElement("script");
     configScript.type = "text/javascript";
-    configScript.innerHTML = `
-      window.atOptions = {
+    configScript.text = `
+      atOptions = {
         'key' : '194ee71c3b97dde12ba6951bd58c4b0a',
         'format' : 'iframe',
         'height' : 90,
