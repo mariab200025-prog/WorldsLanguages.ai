@@ -45,7 +45,38 @@ import type {
   SavedQuizItem,
   VoiceSettings,
 } from '../types';
+function safeQuizText(value: unknown): string {
+  if (value === null || value === undefined) return '';
 
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+
+  if (typeof value === 'object') {
+    const item = value as Record<string, unknown>;
+
+    for (const key of [
+      'title',
+      'description',
+      'question',
+      'text',
+      'content',
+      'label',
+      'name',
+      'value',
+    ]) {
+      if (item[key] !== undefined && item[key] !== null) {
+        const result = safeQuizText(item[key]);
+        if (result.trim()) return result;
+      }
+    }
+
+    return '';
+  }
+
+  return '';
+}
 interface QuizViewProps {
   nativeLang: LanguageConfig;
   targetLang: LanguageConfig;
@@ -232,11 +263,19 @@ export function QuizView({
 
     const pushUniqueBatch = (rawList: Array<Omit<QuizQuestionItem, 'id'>>) => {
       const mapped = rawList.map((item, idx) => ({
-        ...item,
-        id: `qq_${Date.now()}_${allItems.length + idx + 1}`,
-        difficulty: effectiveLevel,
-        topic: effectiveTopic,
-      }));
+  ...item,
+  id: `qq_${Date.now()}_${allItems.length + idx + 1}`,
+  question: safeQuizText(item.question),
+  nativeTranslation: safeQuizText(item.nativeTranslation),
+  correctAnswer: safeQuizText(item.correctAnswer),
+  explanation: safeQuizText(item.explanation),
+  explanationTranslation: safeQuizText(item.explanationTranslation),
+  options: Array.isArray(item.options)
+    ? item.options.map((option) => safeQuizText(option))
+    : [],
+  difficulty: effectiveLevel,
+  topic: effectiveTopic,
+}));
       const { unique } = filterNonRepeatingQuizQuestions(mapped, seenFingerprints);
       for (const q of unique) {
         if (allItems.length >= safeTotal) break;
