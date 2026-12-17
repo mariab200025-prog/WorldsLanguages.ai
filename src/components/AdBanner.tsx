@@ -13,17 +13,27 @@ declare global {
   }
 }
 
+interface AdBannerProps {
+  show?: boolean;
+  placement?: string;
+}
+
 const AD_KEY = "194ee71c3b97dde12ba6951bd58c4b0a";
 const AD_SCRIPT_URL = `https://bauval.org/22/${AD_KEY}`;
 
-export const AdBanner: React.FC = () => {
+const AdBanner: React.FC<AdBannerProps> = ({
+  show = true,
+  placement = "global",
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!show) return;
+
     const container = containerRef.current;
     if (!container) return;
 
-    // Avoid adding the same ad script more than once.
+    // Prevent duplicate script loading in the same container.
     if (container.dataset.adLoaded === "true") return;
 
     container.dataset.adLoaded = "true";
@@ -37,6 +47,7 @@ export const AdBanner: React.FC = () => {
     };
 
     const script = document.createElement("script");
+
     script.type = "text/javascript";
     script.async = true;
     script.setAttribute("data-cfasync", "false");
@@ -44,19 +55,26 @@ export const AdBanner: React.FC = () => {
 
     script.onerror = () => {
       console.error("Advertisement script could not be loaded.");
+
       container.dataset.adLoaded = "false";
+      script.remove();
     };
 
     container.appendChild(script);
 
     return () => {
-      // Do not remove the script while the ad is loading.
+      // Remove this component's script when it unmounts.
+      script.remove();
+      container.dataset.adLoaded = "false";
     };
-  }, []);
+  }, [show, placement]);
+
+  if (!show) return null;
 
   return (
     <section
       aria-label="Advertisement"
+      data-ad-placement={placement}
       className="w-full flex flex-col items-center justify-center gap-2 py-4 px-2"
     >
       <span className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
@@ -65,10 +83,19 @@ export const AdBanner: React.FC = () => {
 
       <div
         ref={containerRef}
-        className="flex min-h-[90px] w-full max-w-[728px] items-center justify-center overflow-hidden"
+        className="
+          flex
+          min-h-[90px]
+          w-full
+          max-w-[728px]
+          items-center
+          justify-center
+          overflow-hidden
+        "
       />
     </section>
   );
 };
 
+export { AdBanner };
 export default AdBanner;
