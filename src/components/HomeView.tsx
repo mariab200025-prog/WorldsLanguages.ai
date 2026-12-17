@@ -1,3 +1,4 @@
+import { AdBanner } from "./AdBanner";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -841,7 +842,7 @@ export function HomeView({
           </div>
         </div>
       </section>
-
+<AdBanner />
       {/* Subtle Platform Attribution Bar */}
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
         <span>WorldsLanguages.com · Built by Sajid Khan · Free multilingual speaking education</span>
