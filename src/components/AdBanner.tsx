@@ -6,11 +6,6 @@ interface AdBannerProps {
   placement?: string;
 }
 
-const AD_KEY = "194ee71c3b97dde12ba6951bd58c4b0a";
-
-const AD_SCRIPT_URL =
-  "https://bauval.org/22/194ee71c3b97dde12ba6951bd58c4b0a";
-
 declare global {
   interface Window {
     atOptions?: {
@@ -23,7 +18,12 @@ declare global {
   }
 }
 
-const AdBanner: React.FC<AdBannerProps> = ({
+const AD_KEY = "194ee71c3b97dde12ba6951bd58c4b0a";
+
+const AD_URL =
+  "https://bauval.org/22/194ee71c3b97dde12ba6951bd58c4b0a";
+
+export const AdBanner: React.FC<AdBannerProps> = ({
   show = true,
   placement = "global",
 }) => {
@@ -35,12 +35,12 @@ const AdBanner: React.FC<AdBannerProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    // Do not load the same ad twice in this container.
-    if (container.dataset.adLoaded === "true") return;
+    // Prevent duplicate script injection.
+    if (container.dataset.initialized === "true") return;
 
-    container.dataset.adLoaded = "true";
+    container.dataset.initialized = "true";
 
-    // Original Adsterra configuration.
+    // Original Adsterra settings.
     window.atOptions = {
       key: AD_KEY,
       format: "iframe",
@@ -49,30 +49,27 @@ const AdBanner: React.FC<AdBannerProps> = ({
       params: {},
     };
 
-    // Create the external Adsterra script.
+    // Load the original Adsterra script.
     const script = document.createElement("script");
 
     script.type = "text/javascript";
     script.async = true;
     script.setAttribute("data-cfasync", "false");
-    script.src = AD_SCRIPT_URL;
+    script.src = AD_URL;
 
     script.onload = () => {
-      console.info("Adsterra script loaded successfully.");
+      console.info("Adsterra banner script loaded.");
     };
 
     script.onerror = () => {
-      console.error("Adsterra script failed to load.");
+      console.error(
+        "Adsterra connection failed. Check the network and ad server."
+      );
 
-      container.dataset.adLoaded = "false";
-      script.remove();
+      container.dataset.initialized = "false";
     };
 
-    // Insert the script into the banner container.
     container.appendChild(script);
-
-    // Keep the script alive while the ad loads.
-    return () => {};
   }, [show]);
 
   if (!show) return null;
@@ -90,11 +87,13 @@ const AdBanner: React.FC<AdBannerProps> = ({
       <div
         ref={containerRef}
         className="flex min-h-[90px] w-full max-w-[728px] items-center justify-center overflow-hidden"
-        style={{ minHeight: "90px" }}
+        style={{
+          minHeight: "90px",
+          width: "100%",
+        }}
       />
     </section>
   );
 };
 
-export { AdBanner };
 export default AdBanner;
