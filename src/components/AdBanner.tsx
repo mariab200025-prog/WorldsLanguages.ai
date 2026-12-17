@@ -7,11 +7,13 @@ export const AdBanner: React.FC = () => {
     const container = bannerRef.current;
     if (!container || container.childNodes.length > 0) return;
 
+    const zoneKey = "194ee71c3b97dde12ba6951bd58c4b0a";
+
     const configScript = document.createElement("script");
     configScript.type = "text/javascript";
     configScript.text = `
-      atOptions = {
-        'key' : '194ee71c3b97dde12ba6951bd58c4b0a',
+      window.atOptions = {
+        'key' : '${zoneKey}',
         'format' : 'iframe',
         'height' : 90,
         'width' : 728,
@@ -23,7 +25,7 @@ export const AdBanner: React.FC = () => {
     invokeScript.type = "text/javascript";
     invokeScript.async = true;
     invokeScript.setAttribute("data-cfasync", "false");
-    invokeScript.src = "https://bauval.org";
+    invokeScript.src = ["https://bauval.org", "22", zoneKey].join("/");
 
     container.appendChild(configScript);
     container.appendChild(invokeScript);
