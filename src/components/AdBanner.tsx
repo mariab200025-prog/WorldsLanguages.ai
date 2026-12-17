@@ -1,6 +1,16 @@
 
 import React, { useEffect, useRef } from "react";
 
+interface AdBannerProps {
+  show?: boolean;
+  placement?: string;
+}
+
+const AD_KEY = "194ee71c3b97dde12ba6951bd58c4b0a";
+
+const AD_SCRIPT_URL =
+  "https://bauval.org/22/194ee71c3b97dde12ba6951bd58c4b0a";
+
 declare global {
   interface Window {
     atOptions?: {
@@ -13,34 +23,24 @@ declare global {
   }
 }
 
-interface AdBannerProps {
-  show?: boolean;
-  placement?: string;
-}
-
-const AD_KEY = "194ee71c3b97dde12ba6951bd58c4b0a";
-
-const AD_SCRIPT_URL =
-  "https://bauval.org/22/194ee71c3b97dde12ba6951bd58c4b0a";
-
 const AdBanner: React.FC<AdBannerProps> = ({
   show = true,
   placement = "global",
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const scriptRef = useRef<HTMLScriptElement | null>(null);
 
   useEffect(() => {
     if (!show) return;
 
     const container = containerRef.current;
-
     if (!container) return;
 
-    // Prevent duplicate loading during React StrictMode effect checks.
-    if (scriptRef.current) return;
+    // Do not load the same ad twice in this container.
+    if (container.dataset.adLoaded === "true") return;
 
-    // Exact Adsterra configuration.
+    container.dataset.adLoaded = "true";
+
+    // Original Adsterra configuration.
     window.atOptions = {
       key: AD_KEY,
       format: "iframe",
@@ -49,7 +49,7 @@ const AdBanner: React.FC<AdBannerProps> = ({
       params: {},
     };
 
-    // Create the Adsterra script.
+    // Create the external Adsterra script.
     const script = document.createElement("script");
 
     script.type = "text/javascript";
@@ -58,26 +58,20 @@ const AdBanner: React.FC<AdBannerProps> = ({
     script.src = AD_SCRIPT_URL;
 
     script.onload = () => {
-      console.info("Adsterra banner script loaded.");
+      console.info("Adsterra script loaded successfully.");
     };
 
     script.onerror = () => {
-      console.error(
-        "Adsterra banner failed to load. Check the ad network, website approval, or browser blocking."
-      );
+      console.error("Adsterra script failed to load.");
 
-      script.remove();
-      scriptRef.current = null;
       container.dataset.adLoaded = "false";
+      script.remove();
     };
 
-    scriptRef.current = script;
-    container.dataset.adLoaded = "true";
-
-    // Insert the script inside the advertisement container.
+    // Insert the script into the banner container.
     container.appendChild(script);
 
-    // Do not remove a loading ad script during component cleanup.
+    // Keep the script alive while the ad loads.
     return () => {};
   }, [show]);
 
@@ -95,15 +89,7 @@ const AdBanner: React.FC<AdBannerProps> = ({
 
       <div
         ref={containerRef}
-        className="
-          flex
-          min-h-[90px]
-          w-full
-          max-w-[728px]
-          items-center
-          justify-center
-          overflow-hidden
-        "
+        className="flex min-h-[90px] w-full max-w-[728px] items-center justify-center overflow-hidden"
         style={{ minHeight: "90px" }}
       />
     </section>
