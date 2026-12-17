@@ -1,3 +1,4 @@
+import { AdBanner } from './components/AdBanner';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
