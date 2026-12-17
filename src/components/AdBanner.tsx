@@ -19,25 +19,28 @@ interface AdBannerProps {
 }
 
 const AD_KEY = "194ee71c3b97dde12ba6951bd58c4b0a";
-const AD_SCRIPT_URL = `https://bauval.org/22/${AD_KEY}`;
+
+const AD_SCRIPT_URL =
+  "https://bauval.org/22/194ee71c3b97dde12ba6951bd58c4b0a";
 
 const AdBanner: React.FC<AdBannerProps> = ({
   show = true,
   placement = "global",
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const scriptRef = useRef<HTMLScriptElement | null>(null);
 
   useEffect(() => {
     if (!show) return;
 
     const container = containerRef.current;
+
     if (!container) return;
 
-    // Prevent duplicate script loading in the same container.
-    if (container.dataset.adLoaded === "true") return;
+    // Prevent duplicate loading during React StrictMode effect checks.
+    if (scriptRef.current) return;
 
-    container.dataset.adLoaded = "true";
-
+    // Exact Adsterra configuration.
     window.atOptions = {
       key: AD_KEY,
       format: "iframe",
@@ -46,6 +49,7 @@ const AdBanner: React.FC<AdBannerProps> = ({
       params: {},
     };
 
+    // Create the Adsterra script.
     const script = document.createElement("script");
 
     script.type = "text/javascript";
@@ -53,21 +57,29 @@ const AdBanner: React.FC<AdBannerProps> = ({
     script.setAttribute("data-cfasync", "false");
     script.src = AD_SCRIPT_URL;
 
-    script.onerror = () => {
-      console.error("Advertisement script could not be loaded.");
-
-      container.dataset.adLoaded = "false";
-      script.remove();
+    script.onload = () => {
+      console.info("Adsterra banner script loaded.");
     };
 
+    script.onerror = () => {
+      console.error(
+        "Adsterra banner failed to load. Check the ad network, website approval, or browser blocking."
+      );
+
+      script.remove();
+      scriptRef.current = null;
+      container.dataset.adLoaded = "false";
+    };
+
+    scriptRef.current = script;
+    container.dataset.adLoaded = "true";
+
+    // Insert the script inside the advertisement container.
     container.appendChild(script);
 
-    return () => {
-      // Remove this component's script when it unmounts.
-      script.remove();
-      container.dataset.adLoaded = "false";
-    };
-  }, [show, placement]);
+    // Do not remove a loading ad script during component cleanup.
+    return () => {};
+  }, [show]);
 
   if (!show) return null;
 
@@ -92,6 +104,7 @@ const AdBanner: React.FC<AdBannerProps> = ({
           justify-center
           overflow-hidden
         "
+        style={{ minHeight: "90px" }}
       />
     </section>
   );
