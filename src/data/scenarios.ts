@@ -281,3 +281,19 @@ export const GLOBAL_LIVE_CHAT_IMAGE_URL = "/assets/aistudio/Global_Live_Chat_17e
 export const GRAMMAR_STUDIO_IMAGE_URL = "/assets/aistudio/Grammar_Studio_1f5f6363.png";
 export const QUIZ_STUDIO_IMAGE_URL = "/assets/aistudio/Interactive_Quiz_Studio_Workspace_435c34b2.png";
 export const SPEAKING_PRACTICE_IMAGE_URL = "/assets/aistudio/Live_Speaking_Room_5050a18a.jpeg";
+export const LINGOBOT_TUTOR_IMAGE_URL = "/assets/aistudio/lingobot_6dfe0819.png";
+export const VOICE_ORB_TUTOR_IMAGE_URL = "/assets/aistudio/image_4eb03771.png";
+
+export const VOCAB_CATEGORIES = [
+  "Daily Essentials",
+  "Travel & Dining",
+  "Business & Work",
+  "Culture & Social",
+];
+
+export const QUIZ_TOPICS = [
+  { id: "basics", title: "Everyday Basics", description: "Greetings, introductions, and common expressions" },
+  { id: "travel", title: "Travel & Navigation", description: "Airports, hotels, directions, and transport" },
+  { id: "dining", title: "Food & Dining", description: "Ordering meals, dietary needs, and restaurant etiquette" },
+  { id: "grammar", title: "Core Grammar", description: "Verb tenses, sentence structure, and prepositions" },
+];
