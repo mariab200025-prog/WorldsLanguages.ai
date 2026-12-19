@@ -25,7 +25,7 @@ const AD_URL =
 
 export const AdBanner: React.FC<AdBannerProps> = ({
   show = true,
-  placement = "global",
+  placement = "home-bottom",
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -35,12 +35,10 @@ export const AdBanner: React.FC<AdBannerProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    // Prevent duplicate script injection.
     if (container.dataset.initialized === "true") return;
 
     container.dataset.initialized = "true";
 
-    // Original Adsterra settings.
     window.atOptions = {
       key: AD_KEY,
       format: "iframe",
@@ -49,7 +47,6 @@ export const AdBanner: React.FC<AdBannerProps> = ({
       params: {},
     };
 
-    // Load the original Adsterra script.
     const script = document.createElement("script");
 
     script.type = "text/javascript";
@@ -70,6 +67,11 @@ export const AdBanner: React.FC<AdBannerProps> = ({
     };
 
     container.appendChild(script);
+
+    return () => {
+      script.onload = null;
+      script.onerror = null;
+    };
   }, [show]);
 
   if (!show) return null;
@@ -78,12 +80,8 @@ export const AdBanner: React.FC<AdBannerProps> = ({
     <section
       aria-label="Advertisement"
       data-ad-placement={placement}
-      className="w-full flex flex-col items-center justify-center gap-2 py-4 px-2"
+      className="w-full flex justify-center items-center py-4 px-2"
     >
-      <span className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
-        Advertisement
-      </span>
-
       <div
         ref={containerRef}
         className="flex min-h-[90px] w-full max-w-[728px] items-center justify-center overflow-hidden"
