@@ -1,6 +1,19 @@
 {
   "name": "WorldsLanguages.com",
-  "description": "Free global AI language learning platform with 267 language options, AI text and voice practice, Grammar Studio, Vocabulary Generator, interactive quizzes, pronunciation support, global live chat, group learning rooms, and live calls. Feature availability may vary by language, browser, and connection.",
-  "requestFramePermissions": ["microphone", "camera"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "description": "Explore 267 languages on a global AI-powered language learning platform featuring AI tutor conversations, voice chat, Grammar Studio, Vocabulary Generator, interactive quizzes, pronunciation coaching, Global Live Chat, group learning and live speaking rooms.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "267 Language Options",
+    "AI Language Tutor",
+    "AI Voice Conversations",
+    "Grammar Studio",
+    "Vocabulary Generator",
+    "Interactive Quizzes",
+    "Pronunciation Coaching",
+    "Global Live Chat",
+    "Group Learning",
+    "Live Speaking Rooms"
+  ]
 }
