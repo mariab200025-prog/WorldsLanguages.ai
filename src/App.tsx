@@ -312,7 +312,6 @@ function LingoWorldShell() {
     onNavigateToGlobalChat: navigateToGlobalChat,
   });
 
-  // Sync Tailwind v4 class-based dark mode on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (state.isDark) {
@@ -322,7 +321,6 @@ function LingoWorldShell() {
     }
   }, [state.isDark]);
 
-  // Persist user state locally (debounced + flushed on tab hide/unload so turns never block main thread)
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
   const lastSavedStateRef = useRef(state);
@@ -520,7 +518,6 @@ function LingoWorldShell() {
     };
   }, []);
 
-  // Let the server-side API Management Center be the single source of truth for provider routing
   useEffect(() => {
     setActiveAiRouting({
       provider: 'auto',
@@ -543,7 +540,6 @@ function LingoWorldShell() {
     }
   }, []);
 
-  // Load authenticated user session & server AI provider readiness cleanly on mount
   useEffect(() => {
     let active = true;
     fetchAuthSession()
@@ -1012,13 +1008,11 @@ function LingoWorldShell() {
 
   return (
     <div className="flex min-h-screen w-full bg-[#F6F8FA] text-slate-900 dark:bg-[#0B0F17] dark:text-slate-100">
-      {/* Desktop Sidebar Navigation (248px fixed width) */}
       <aside
         aria-label="Main navigation"
         className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white lg:flex dark:border-slate-800 dark:bg-[#0F1624]"
       >
         <div className="flex flex-col gap-6 p-4">
-          {/* Clean Brand Logo + Wordmark */}
           <button
             type="button"
             onClick={() => selectNav('home')}
@@ -1034,7 +1028,6 @@ function LingoWorldShell() {
             </span>
           </button>
 
-          {/* Primary Sidebar List */}
           <nav className="flex flex-col gap-0.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -1065,7 +1058,6 @@ function LingoWorldShell() {
           </nav>
         </div>
 
-        {/* Quiet Sidebar Footer: Active language pair shortcut */}
         <div className="border-t border-slate-200 p-4 dark:border-slate-800">
           <button
             type="button"
@@ -1080,7 +1072,6 @@ function LingoWorldShell() {
         </div>
       </aside>
 
-      {/* Mobile Slide-Over Navigation Drawer */}
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden"
@@ -1147,9 +1138,7 @@ function LingoWorldShell() {
         </div>
       )}
 
-      {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Compact single-row Top Bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-[#0F1624]">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
@@ -1202,16 +1191,7 @@ function LingoWorldShell() {
 
         <SocialIconsBar variant="bottom-right" />
 
-        {/* Active Route Viewport */}
         <main className="flex-1 min-h-0 px-4 pt-5 pb-20 sm:px-6">
-
-          {/* Global Advertisement: hidden only on About page */}
-          {activeView !== 'about' && (
-            <div className="mb-4 w-full">
-              <AdBanner show={true} placement="global" />
-            </div>
-          )}
-
           <Suspense
             fallback={
               <div className="flex min-h-[320px] flex-col items-center justify-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
@@ -1227,316 +1207,322 @@ function LingoWorldShell() {
               </div>
             }
           >
-          {activeView === 'speaking' && (
-            <LiveSpeakingRoom
-              nativeLang={nativeLang}
-              targetLang={targetLang}
-              level={state.profile.level}
-              activeScenario={activeScenario}
-              settings={state.settings}
-              messages={state.speakingMessages}
-              isDark={state.isDark}
-              isSignedIn={state.isSignedIn}
-              serverHealth={serverHealth}
-              recurringMistakeCategories={recurringMistakeCategories}
-              savedWordsSet={savedWordsSet}
-              onChangeLevel={handleChangeLevel}
-              onOpenNativePicker={handleOpenNativePicker}
-              onOpenTargetPicker={handleOpenTargetPicker}
-              onSwapLanguages={handleSwapLanguages}
-              onClearScenario={handleClearScenario}
-              onUpdateSettings={handleUpdateSettings}
-              onMessagesChange={handleSpeakingMessagesChange}
-              onRecordSpeakingTurn={handleRecordSpeakingTurn}
-              onEndSession={handleEndSpeakingSession}
-              onSaveVocab={handleSaveVocabSuggestion}
-              onPracticePronunciation={handlePracticePronunciation}
-              onNavigate={selectNav}
-            />
-          )}
+            {activeView === 'speaking' && (
+              <LiveSpeakingRoom
+                nativeLang={nativeLang}
+                targetLang={targetLang}
+                level={state.profile.level}
+                activeScenario={activeScenario}
+                settings={state.settings}
+                messages={state.speakingMessages}
+                isDark={state.isDark}
+                isSignedIn={state.isSignedIn}
+                serverHealth={serverHealth}
+                recurringMistakeCategories={recurringMistakeCategories}
+                savedWordsSet={savedWordsSet}
+                onChangeLevel={handleChangeLevel}
+                onOpenNativePicker={handleOpenNativePicker}
+                onOpenTargetPicker={handleOpenTargetPicker}
+                onSwapLanguages={handleSwapLanguages}
+                onClearScenario={handleClearScenario}
+                onUpdateSettings={handleUpdateSettings}
+                onMessagesChange={handleSpeakingMessagesChange}
+                onRecordSpeakingTurn={handleRecordSpeakingTurn}
+                onEndSession={handleEndSpeakingSession}
+                onSaveVocab={handleSaveVocabSuggestion}
+                onPracticePronunciation={handlePracticePronunciation}
+                onNavigate={selectNav}
+              />
+            )}
 
-          {activeView === 'home' && (
-            <HomeView
-              profile={state.profile}
-              isSignedIn={state.isSignedIn}
-              hasConfiguredProvider={Boolean(
-                vaultSnapshot?.anyProviderConfigured || serverHealth?.anyProviderConfigured
-              )}
-              nativeLang={nativeLang}
-              targetLang={targetLang}
-              level={state.profile.level}
-              streakDays={streakDays}
-              todaySpeakingMinutes={todaySpeakingMinutes}
-              savedVocabCount={state.savedWords.length}
-              grammarCompletedCount={totalGrammarAnswered}
-              recentSessions={state.speakingSessions}
-              onNavigate={selectNav}
-              onStartScenario={handleStartScenario}
-              onOpenNativePicker={handleOpenNativePicker}
-              onOpenTargetPicker={handleOpenTargetPicker}
-              onSwapLanguages={handleSwapLanguages}
-              onChangeLevel={handleChangeLevel}
-            />
-          )}
+            {activeView === 'home' && (
+              <>
+                <HomeView
+                  profile={state.profile}
+                  isSignedIn={state.isSignedIn}
+                  hasConfiguredProvider={Boolean(
+                    vaultSnapshot?.anyProviderConfigured || serverHealth?.anyProviderConfigured
+                  )}
+                  nativeLang={nativeLang}
+                  targetLang={targetLang}
+                  level={state.profile.level}
+                  streakDays={streakDays}
+                  todaySpeakingMinutes={todaySpeakingMinutes}
+                  savedVocabCount={state.savedWords.length}
+                  grammarCompletedCount={totalGrammarAnswered}
+                  recentSessions={state.speakingSessions}
+                  onNavigate={selectNav}
+                  onStartScenario={handleStartScenario}
+                  onOpenNativePicker={handleOpenNativePicker}
+                  onOpenTargetPicker={handleOpenTargetPicker}
+                  onSwapLanguages={handleSwapLanguages}
+                  onChangeLevel={handleChangeLevel}
+                />
 
-          {activeView === 'chat' && (
-            <ChatView
-              nativeLang={nativeLang}
-              targetLang={targetLang}
-              level={state.profile.level}
-              settings={state.settings}
-              messages={state.chatMessages}
-              savedWordsSet={savedWordsSet}
-              onMessagesChange={handleChatMessagesChange}
-              onRecordChatMessage={handleRecordChatMessage}
-              onSaveVocab={handleSaveVocabSuggestion}
-              onPracticePronunciation={handlePracticePronunciation}
-              onNavigate={selectNav}
-            />
-          )}
+                {/* Adsterra banner: Home page bottom only */}
+                <div className="mt-6 w-full">
+                  <AdBanner show={true} placement="home-bottom" />
+                </div>
+              </>
+            )}
 
-          {activeView === 'global-chat' && (
-            <GlobalChatView
-              isSignedIn={state.isSignedIn}
-              authUser={authUser}
-              loading={globalChat.loading}
-              wsStatus={globalChat.wsStatus}
-              rooms={globalChat.rooms}
-              learners={globalChat.learners}
-              onlineUserIds={globalChat.onlineUserIds}
-              safety={globalChat.safety}
-              messagesByChannel={globalChat.messagesByChannel}
-              typingByChannel={globalChat.typingByChannel}
-              groupVideoParticipants={globalChat.groupVideoParticipants}
-              incomingCall={globalChat.incomingCall}
-              outgoingCall={globalChat.outgoingCall}
-              activeMedia={globalChat.activeMedia}
-              callPhase={globalChat.callPhase}
-              callStatusDetail={globalChat.callStatusDetail}
-              callError={globalChat.callError}
-              localStream={globalChat.localStream}
-              remoteTiles={globalChat.remoteTiles}
-              isMicMuted={globalChat.isMicMuted}
-              isCameraOn={globalChat.isCameraOn}
-              audioOnlyFallback={globalChat.audioOnlyFallback}
-              actionNotice={globalChat.actionNotice}
-              onClearActionNotice={globalChat.clearActionNotice}
-              onClearCallError={globalChat.clearCallError}
-              onNavigate={selectNav}
-              onLoadChannelHistory={globalChat.loadChannelHistory}
-              onSendMessage={globalChat.sendMessage}
-              onSendTyping={globalChat.sendTypingIndicator}
-              onSaveSafety={globalChat.saveSafety}
-              onConnectionAction={globalChat.handleConnection}
-              onBlockLearner={globalChat.handleBlock}
-              onReportLearner={globalChat.handleReport}
-              onInvitePrivateCall={globalChat.startPrivateCallInvite}
-              onCancelOutgoingCall={globalChat.cancelOutgoingCall}
-              onAcceptIncomingCall={globalChat.acceptIncomingCall}
-              onDeclineIncomingCall={globalChat.declineIncomingCall}
-              onEndActivePrivateCall={globalChat.endActivePrivateCall}
-              onJoinGroupRoomVideo={globalChat.joinGroupRoomVideo}
-              onLeaveGroupVideoRoom={globalChat.leaveGroupVideoRoom}
-              onToggleMicMute={globalChat.toggleMicMute}
-              onToggleCamera={globalChat.toggleCamera}
-            />
-          )}
+            {activeView === 'chat' && (
+              <ChatView
+                nativeLang={nativeLang}
+                targetLang={targetLang}
+                level={state.profile.level}
+                settings={state.settings}
+                messages={state.chatMessages}
+                savedWordsSet={savedWordsSet}
+                onMessagesChange={handleChatMessagesChange}
+                onRecordChatMessage={handleRecordChatMessage}
+                onSaveVocab={handleSaveVocabSuggestion}
+                onPracticePronunciation={handlePracticePronunciation}
+                onNavigate={selectNav}
+              />
+            )}
 
-          {activeView === 'pronunciation' && (
-            <PronunciationCoachView
-              nativeLang={nativeLang}
-              targetLang={targetLang}
-              level={state.profile.level}
-              settings={state.settings}
-              initialCustomSentence={pronunciationHandoff}
-              onClearInitialSentence={() => setPronunciationHandoff(null)}
-              onRecordAttempt={() =>
-                bumpTodayActivity((e) => ({
-                  ...e,
-                  pronunciationAttempts: e.pronunciationAttempts + 1,
-                }))
-              }
-              onNavigate={selectNav}
-            />
-          )}
+            {activeView === 'global-chat' && (
+              <GlobalChatView
+                isSignedIn={state.isSignedIn}
+                authUser={authUser}
+                loading={globalChat.loading}
+                wsStatus={globalChat.wsStatus}
+                rooms={globalChat.rooms}
+                learners={globalChat.learners}
+                onlineUserIds={globalChat.onlineUserIds}
+                safety={globalChat.safety}
+                messagesByChannel={globalChat.messagesByChannel}
+                typingByChannel={globalChat.typingByChannel}
+                groupVideoParticipants={globalChat.groupVideoParticipants}
+                incomingCall={globalChat.incomingCall}
+                outgoingCall={globalChat.outgoingCall}
+                activeMedia={globalChat.activeMedia}
+                callPhase={globalChat.callPhase}
+                callStatusDetail={globalChat.callStatusDetail}
+                callError={globalChat.callError}
+                localStream={globalChat.localStream}
+                remoteTiles={globalChat.remoteTiles}
+                isMicMuted={globalChat.isMicMuted}
+                isCameraOn={globalChat.isCameraOn}
+                audioOnlyFallback={globalChat.audioOnlyFallback}
+                actionNotice={globalChat.actionNotice}
+                onClearActionNotice={globalChat.clearActionNotice}
+                onClearCallError={globalChat.clearCallError}
+                onNavigate={selectNav}
+                onLoadChannelHistory={globalChat.loadChannelHistory}
+                onSendMessage={globalChat.sendMessage}
+                onSendTyping={globalChat.sendTypingIndicator}
+                onSaveSafety={globalChat.saveSafety}
+                onConnectionAction={globalChat.handleConnection}
+                onBlockLearner={globalChat.handleBlock}
+                onReportLearner={globalChat.handleReport}
+                onInvitePrivateCall={globalChat.startPrivateCallInvite}
+                onCancelOutgoingCall={globalChat.cancelOutgoingCall}
+                onAcceptIncomingCall={globalChat.acceptIncomingCall}
+                onDeclineIncomingCall={globalChat.declineIncomingCall}
+                onEndActivePrivateCall={globalChat.endActivePrivateCall}
+                onJoinGroupRoomVideo={globalChat.joinGroupRoomVideo}
+                onLeaveGroupVideoRoom={globalChat.leaveGroupVideoRoom}
+                onToggleMicMute={globalChat.toggleMicMute}
+                onToggleCamera={globalChat.toggleCamera}
+              />
+            )}
 
-          {activeView === 'scenarios' && (
-            <ScenariosView
-              targetLang={targetLang}
-              activeScenarioId={activeScenario.id}
-              onStartScenario={handleStartScenario}
-            />
-          )}
+            {activeView === 'pronunciation' && (
+              <PronunciationCoachView
+                nativeLang={nativeLang}
+                targetLang={targetLang}
+                level={state.profile.level}
+                settings={state.settings}
+                initialCustomSentence={pronunciationHandoff}
+                onClearInitialSentence={() => setPronunciationHandoff(null)}
+                onRecordAttempt={() =>
+                  bumpTodayActivity((e) => ({
+                    ...e,
+                    pronunciationAttempts: e.pronunciationAttempts + 1,
+                  }))
+                }
+                onNavigate={selectNav}
+              />
+            )}
 
-          {activeView === 'grammar' && (
-            <GrammarView
-              nativeLang={nativeLang}
-              targetLang={targetLang}
-              level={state.profile.level}
-              settings={state.settings}
-              completedTopicIds={state.completedGrammarTopics}
-              onUpdateSettings={handleUpdateSettings}
-              onUpdateLevel={handleChangeLevel}
-              onOpenNativePicker={handleOpenNativePicker}
-              onOpenTargetPicker={handleOpenTargetPicker}
-              onCompleteExercise={(topicId) => {
-                const key = formatLocalDateKey();
-                setState((prev) => {
-                  const existing: ActivityEvent = prev.activityByDate[key] ?? {
-                    date: key,
-                    speakingTurns: 0,
-                    speakingSeconds: 0,
-                    chatMessages: 0,
-                    pronunciationAttempts: 0,
-                    grammarCompleted: 0,
-                    vocabReviewed: 0,
-                  };
-                  const topics = prev.completedGrammarTopics.includes(topicId)
-                    ? prev.completedGrammarTopics
-                    : [...prev.completedGrammarTopics, topicId];
-                  return {
+            {activeView === 'scenarios' && (
+              <ScenariosView
+                targetLang={targetLang}
+                activeScenarioId={activeScenario.id}
+                onStartScenario={handleStartScenario}
+              />
+            )}
+
+            {activeView === 'grammar' && (
+              <GrammarView
+                nativeLang={nativeLang}
+                targetLang={targetLang}
+                level={state.profile.level}
+                settings={state.settings}
+                completedTopicIds={state.completedGrammarTopics}
+                onUpdateSettings={handleUpdateSettings}
+                onUpdateLevel={handleChangeLevel}
+                onOpenNativePicker={handleOpenNativePicker}
+                onOpenTargetPicker={handleOpenTargetPicker}
+                onCompleteExercise={(topicId) => {
+                  const key = formatLocalDateKey();
+                  setState((prev) => {
+                    const existing: ActivityEvent = prev.activityByDate[key] ?? {
+                      date: key,
+                      speakingTurns: 0,
+                      speakingSeconds: 0,
+                      chatMessages: 0,
+                      pronunciationAttempts: 0,
+                      grammarCompleted: 0,
+                      vocabReviewed: 0,
+                    };
+                    const topics = prev.completedGrammarTopics.includes(topicId)
+                      ? prev.completedGrammarTopics
+                      : [...prev.completedGrammarTopics, topicId];
+                    return {
+                      ...prev,
+                      completedGrammarTopics: topics,
+                      activityByDate: {
+                        ...prev.activityByDate,
+                        [key]: { ...existing, grammarCompleted: existing.grammarCompleted + 1 },
+                      },
+                    };
+                  });
+                }}
+              />
+            )}
+
+            {activeView === 'vocabulary' && (
+              <VocabularyView
+                nativeLang={nativeLang}
+                targetLang={targetLang}
+                level={state.profile.level}
+                settings={state.settings}
+                savedWords={state.savedWords}
+                onSaveFullWord={handleSaveFullVocab}
+                onToggleFavoriteWord={handleToggleFavoriteWord}
+                onUpdateSettings={handleUpdateSettings}
+                onUpdateLevel={handleChangeLevel}
+                onOpenNativePicker={handleOpenNativePicker}
+                onOpenTargetPicker={handleOpenTargetPicker}
+                onDeleteWord={(id) =>
+                  setState((prev) => ({
                     ...prev,
-                    completedGrammarTopics: topics,
-                    activityByDate: {
-                      ...prev.activityByDate,
-                      [key]: { ...existing, grammarCompleted: existing.grammarCompleted + 1 },
-                    },
-                  };
-                });
-              }}
-            />
-          )}
+                    savedWords: prev.savedWords.filter((w) => w.id !== id),
+                  }))
+                }
+                onReviewWord={(id, outcome) => {
+                  const key = formatLocalDateKey();
+                  setState((prev) => {
+                    const existing: ActivityEvent = prev.activityByDate[key] ?? {
+                      date: key,
+                      speakingTurns: 0,
+                      speakingSeconds: 0,
+                      chatMessages: 0,
+                      pronunciationAttempts: 0,
+                      grammarCompleted: 0,
+                      vocabReviewed: 0,
+                    };
+                    return {
+                      ...prev,
+                      savedWords: prev.savedWords.map((w) =>
+                        w.id === id
+                          ? {
+                              ...w,
+                              reviewCount: w.reviewCount + 1,
+                              masteryLevel: nextMasteryLevel(w.masteryLevel, outcome),
+                              lastReviewedAt: new Date().toISOString(),
+                            }
+                          : w
+                      ),
+                      activityByDate: {
+                        ...prev.activityByDate,
+                        [key]: { ...existing, vocabReviewed: existing.vocabReviewed + 1 },
+                      },
+                    };
+                  });
+                }}
+                onNavigate={selectNav}
+              />
+            )}
 
-          {activeView === 'vocabulary' && (
-            <VocabularyView
-              nativeLang={nativeLang}
-              targetLang={targetLang}
-              level={state.profile.level}
-              settings={state.settings}
-              savedWords={state.savedWords}
-              onSaveFullWord={handleSaveFullVocab}
-              onToggleFavoriteWord={handleToggleFavoriteWord}
-              onUpdateSettings={handleUpdateSettings}
-              onUpdateLevel={handleChangeLevel}
-              onOpenNativePicker={handleOpenNativePicker}
-              onOpenTargetPicker={handleOpenTargetPicker}
-              onDeleteWord={(id) =>
-                setState((prev) => ({
-                  ...prev,
-                  savedWords: prev.savedWords.filter((w) => w.id !== id),
-                }))
-              }
-              onReviewWord={(id, outcome) => {
-                const key = formatLocalDateKey();
-                setState((prev) => {
-                  const existing: ActivityEvent = prev.activityByDate[key] ?? {
-                    date: key,
-                    speakingTurns: 0,
-                    speakingSeconds: 0,
-                    chatMessages: 0,
-                    pronunciationAttempts: 0,
-                    grammarCompleted: 0,
-                    vocabReviewed: 0,
-                  };
-                  return {
-                    ...prev,
-                    savedWords: prev.savedWords.map((w) =>
-                      w.id === id
-                        ? {
-                            ...w,
-                            reviewCount: w.reviewCount + 1,
-                            masteryLevel: nextMasteryLevel(w.masteryLevel, outcome),
-                            lastReviewedAt: new Date().toISOString(),
-                          }
-                        : w
-                    ),
-                    activityByDate: {
-                      ...prev.activityByDate,
-                      [key]: { ...existing, vocabReviewed: existing.vocabReviewed + 1 },
-                    },
-                  };
-                });
-              }}
-              onNavigate={selectNav}
-            />
-          )}
+            {activeView === 'quiz' && (
+              <QuizView
+                nativeLang={nativeLang}
+                targetLang={targetLang}
+                level={state.profile.level}
+                settings={state.settings}
+                savedQuizzes={state.savedQuizzes}
+                quizResults={state.quizResults}
+                quizQuestionHistory={state.quizQuestionHistory}
+                onSaveQuiz={handleSaveQuiz}
+                onDeleteSavedQuiz={handleDeleteSavedQuiz}
+                onRecordQuizResult={handleRecordQuizResult}
+                onRecordQuizQuestions={handleRecordQuizQuestions}
+                onUpdateSettings={handleUpdateSettings}
+                onUpdateLevel={handleChangeLevel}
+                onOpenNativePicker={handleOpenNativePicker}
+                onOpenTargetPicker={handleOpenTargetPicker}
+                onNavigate={selectNav}
+              />
+            )}
 
-          {activeView === 'quiz' && (
-            <QuizView
-              nativeLang={nativeLang}
-              targetLang={targetLang}
-              level={state.profile.level}
-              settings={state.settings}
-              savedQuizzes={state.savedQuizzes}
-              quizResults={state.quizResults}
-              quizQuestionHistory={state.quizQuestionHistory}
-              onSaveQuiz={handleSaveQuiz}
-              onDeleteSavedQuiz={handleDeleteSavedQuiz}
-              onRecordQuizResult={handleRecordQuizResult}
-              onRecordQuizQuestions={handleRecordQuizQuestions}
-              onUpdateSettings={handleUpdateSettings}
-              onUpdateLevel={handleChangeLevel}
-              onOpenNativePicker={handleOpenNativePicker}
-              onOpenTargetPicker={handleOpenTargetPicker}
-              onNavigate={selectNav}
-            />
-          )}
+            {activeView === 'progress' && (
+              <ProgressView
+                profile={state.profile}
+                targetLang={targetLang}
+                activityByDate={state.activityByDate}
+                sessions={state.speakingSessions}
+                savedWords={state.savedWords}
+                mistakes={state.mistakes}
+                completedGrammarTopics={state.completedGrammarTopics}
+                onNavigate={selectNav}
+                onPracticeCorrection={handlePracticePronunciation}
+              />
+            )}
 
-          {activeView === 'progress' && (
-            <ProgressView
-              profile={state.profile}
-              targetLang={targetLang}
-              activityByDate={state.activityByDate}
-              sessions={state.speakingSessions}
-              savedWords={state.savedWords}
-              mistakes={state.mistakes}
-              completedGrammarTopics={state.completedGrammarTopics}
-              onNavigate={selectNav}
-              onPracticeCorrection={handlePracticePronunciation}
-            />
-          )}
+            {activeView === 'profile' && (
+              <ProfileView
+                profile={state.profile}
+                isSignedIn={state.isSignedIn}
+                authUser={authUser}
+                nativeLang={nativeLang}
+                targetLang={targetLang}
+                googleOAuthConfigured={Boolean(serverHealth?.googleOAuthConfigured)}
+                emailDeliveryConfigured={Boolean(serverHealth?.emailDeliveryConfigured)}
+                initialResetToken={pendingResetToken}
+                initialAuthNotice={authUrlNotice}
+                onClearInitialAuthNotice={() => {
+                  setPendingResetToken(null);
+                  setAuthUrlNotice(null);
+                }}
+                onUpdateProfile={handleUpdateProfile}
+                onAuthSessionChanged={handleAuthSessionChanged}
+                onOpenNativePicker={() => setPickerTarget('native')}
+                onOpenTargetPicker={() => setPickerTarget('target')}
+                onNavigate={selectNav}
+              />
+            )}
 
-          {activeView === 'profile' && (
-            <ProfileView
-              profile={state.profile}
-              isSignedIn={state.isSignedIn}
-              authUser={authUser}
-              nativeLang={nativeLang}
-              targetLang={targetLang}
-              googleOAuthConfigured={Boolean(serverHealth?.googleOAuthConfigured)}
-              emailDeliveryConfigured={Boolean(serverHealth?.emailDeliveryConfigured)}
-              initialResetToken={pendingResetToken}
-              initialAuthNotice={authUrlNotice}
-              onClearInitialAuthNotice={() => {
-                setPendingResetToken(null);
-                setAuthUrlNotice(null);
-              }}
-              onUpdateProfile={handleUpdateProfile}
-              onAuthSessionChanged={handleAuthSessionChanged}
-              onOpenNativePicker={() => setPickerTarget('native')}
-              onOpenTargetPicker={() => setPickerTarget('target')}
-              onNavigate={selectNav}
-            />
-          )}
+            {activeView === 'about' && <AboutView onNavigate={selectNav} />}
 
-          {activeView === 'about' && <AboutView onNavigate={selectNav} />}
-
-          {activeView === 'settings' && (
-            <SettingsView
-              isDark={state.isDark}
-              targetLang={targetLang}
-              settings={state.settings}
-              onToggleTheme={handleToggleTheme}
-              onUpdateSettings={handleUpdateSettings}
-              onExportData={handleExportData}
-              onResetAllData={handleResetAllData}
-            />
-          )}
+            {activeView === 'settings' && (
+              <SettingsView
+                isDark={state.isDark}
+                targetLang={targetLang}
+                settings={state.settings}
+                onToggleTheme={handleToggleTheme}
+                onUpdateSettings={handleUpdateSettings}
+                onExportData={handleExportData}
+                onResetAllData={handleResetAllData}
+              />
+            )}
           </Suspense>
         </main>
       </div>
 
-      {/* Shared Searchable Language Selector Modal (lazy-loaded only when opened) */}
       {pickerTarget !== null && (
         <Suspense fallback={null}>
           <LanguageSelectorModal
