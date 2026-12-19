@@ -1,20 +1,16 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# WorldsLanguages.com
 
-# Run and deploy your AI Studio app
+WorldsLanguages.com is a free-to-access global language learning and communication platform with **267 language options**. Learners can practise with AI-powered text and voice tools, use Grammar Studio and vocabulary activities, take interactive quizzes, work on pronunciation, and connect through global live chat, group learning rooms, and live calls.
 
-This contains everything you need to run your app locally.
+Language and voice capabilities can vary depending on the selected language, browser support, network connection, and configured service availability. Internet access may be required.
 
-View your app in AI Studio: https://ai.studio/apps/7b84e258-7d69-4e9e-8bd0-414c6c112e73
+## Run locally
 
-## Run Locally
+1. Install dependencies: `npm install`
+2. Configure the required environment variables for your deployment.
+3. Start the app: `npm run dev`
+4. Create a production build: `npm run build`
 
-**Prerequisites:**  Node.js
+## Social sharing preview
 
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+The Open Graph and Twitter metadata are defined in `index.html`. The preview image is `public/assets/worldslanguages-social-preview.jpg`. After deploying, social platforms may cache the old preview; use their link-preview debugger/refresh tool where available, then share the link again.
