@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://worldslanguages.dpdns.org/sitemap.xml
