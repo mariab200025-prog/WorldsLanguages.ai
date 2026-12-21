@@ -192,7 +192,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
                   </p>
                 )}
 
-                {msg.alternatives && msg.alternatives.length > 0 && (
+                {Array.isArray(msg.alternatives) && msg.alternatives.length > 0 && (
                   <div className="mt-2.5 space-y-1 border-t border-slate-200/80 pt-2.5 text-xs dark:border-slate-800">
                     <p className="font-medium text-slate-500 dark:text-slate-400">
                       Natural alternatives:
@@ -258,7 +258,7 @@ const ChatMessageItem = memo(function ChatMessageItem({
             </div>
           </div>
 
-          {msg.keyWords && msg.keyWords.length > 0 && (
+          {Array.isArray(msg.keyWords) && msg.keyWords.length > 0 && (
             <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-1 text-[11px] text-slate-600 dark:text-slate-300">
               {msg.keyWords.map((kw, kwIdx) => {
                 const saved =
@@ -305,6 +305,10 @@ export function ChatView({
   onPracticePronunciation,
   onNavigate,
 }: ChatViewProps) {
+  // Defensive normalization: persisted chat data can be missing or malformed.
+  const safeMessages: ChatMessage[] = Array.isArray(messages) ? messages : [];
+  const safeSavedWordsSet = savedWordsSet instanceof Set ? savedWordsSet : new Set<string>();
+
   const [mode, setMode] = useState<ChatMode>('natural');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -327,12 +331,12 @@ export function ChatView({
   const currentMode = MODES.find((m) => m.id === mode) ?? MODES[0];
 
   useEffect(() => {
-    if (messages.length === 0 && !loading && !streamingReply) return;
+    if (safeMessages.length === 0 && !loading && !streamingReply) return;
     const feed = endRef.current?.parentElement;
     if (feed && feed.scrollHeight > feed.clientHeight) {
       feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
     }
-  }, [messages.length, loading, streamingReply]);
+  }, [safeMessages.length, loading, streamingReply]);
 
   // Auto-resize multiline composer up to 144px
   useEffect(() => {
@@ -359,8 +363,8 @@ export function ChatView({
     };
   }, [tts.stop]);
 
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
+  const messagesRef = useRef(safeMessages);
+  messagesRef.current = safeMessages;
   const speakingIdRef = useRef(speakingId);
   speakingIdRef.current = speakingId;
 
@@ -419,10 +423,10 @@ export function ChatView({
 
         if (turn.replaceAssistantId) {
           onMessagesChange((prev) =>
-            prev.map((m) => (m.id === turn.replaceAssistantId ? aiMsg : m))
+            (Array.isArray(prev) ? prev : []).map((m) => (m.id === turn.replaceAssistantId ? aiMsg : m))
           );
         } else {
-          onMessagesChange((prev) => [...prev, aiMsg]);
+          onMessagesChange((prev) => [...(Array.isArray(prev) ? prev : []), aiMsg]);
           onRecordChatMessage();
         }
       } catch (err) {
@@ -450,7 +454,7 @@ export function ChatView({
     if (!trimmed || inFlightRef.current) return;
 
     setInput('');
-    const history = messages.map((m) => ({ role: m.role, text: m.text }));
+    const history = safeMessages.map((m) => ({ role: m.role, text: m.text }));
     const userMsg: ChatMessage = {
       id: `cm-u-${Date.now()}`,
       role: 'user',
@@ -458,7 +462,7 @@ export function ChatView({
       mode,
       timestamp: new Date().toISOString(),
     };
-    onMessagesChange((prev) => [...prev, userMsg]);
+    onMessagesChange((prev) => [...(Array.isArray(prev) ? prev : []), userMsg]);
 
     await requestTutorReply({ text: trimmed, mode, history });
   };
@@ -549,11 +553,24 @@ export function ChatView({
         targetLangName: targetLang.name,
         engine: settings.ttsEngine,
         voice: settings.voiceName,
+        voiceId: settings.voiceId,
         pace: settings.pace,
+        speechRate: settings.speechRate,
+        speechPitch: settings.speechPitch,
         allowBrowserFallback: true,
       });
     },
-    [settings.pace, settings.ttsEngine, settings.voiceName, targetLang.bcp47, targetLang.name, tts]
+    [
+      settings.pace,
+      settings.speechPitch,
+      settings.speechRate,
+      settings.ttsEngine,
+      settings.voiceId,
+      settings.voiceName,
+      targetLang.bcp47,
+      targetLang.name,
+      tts,
+    ]
   );
 
   const handleSaveWordFromRow = useCallback(
@@ -577,7 +594,7 @@ export function ChatView({
             {level}
           </p>
         </div>
-        {messages.length > 0 && (
+        {safeMessages.length > 0 && (
           <button
             type="button"
             onClick={() => {
@@ -639,15 +656,6 @@ export function ChatView({
                 Sign in
               </button>
             )}
-            {onNavigate && errorCode === 'API_KEY_MISSING' && (
-              <button
-                type="button"
-                onClick={() => onNavigate('ai-providers')}
-                className="rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
-              >
-                Add API Key
-              </button>
-            )}
             {failedTurn && (
               <button
                 type="button"
@@ -666,7 +674,7 @@ export function ChatView({
       {/* Transcript Container */}
       <div className="flex min-h-[430px] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:max-h-[calc(100vh-268px)] dark:border-slate-800 dark:bg-[#111827]">
         <div className="thin-scroll flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
-          {messages.length === 0 ? (
+          {safeMessages.length === 0 ? (
             <div className="mx-auto max-w-lg py-12 text-center">
               <p className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                 Contextual {targetLang.name} text tutoring
@@ -696,7 +704,7 @@ export function ChatView({
               </div>
             </div>
           ) : (
-            messages.map((msg, idx) => (
+            safeMessages.map((msg, idx) => (
               <ChatMessageItem
                 key={msg.id}
                 msg={msg}
@@ -707,7 +715,7 @@ export function ChatView({
                 isThisCopied={copiedId === msg.id}
                 isThisRetrying={retryingId === msg.id}
                 loading={loading}
-                savedWordsSet={savedWordsSet}
+                savedWordsSet={safeSavedWordsSet}
                 savedLocal={savedLocal}
                 onToggleListen={handleToggleListen}
                 onCopy={handleCopy}
