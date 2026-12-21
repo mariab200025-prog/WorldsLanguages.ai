@@ -18,10 +18,10 @@ declare global {
   }
 }
 
-const AD_KEY = "194ee71c3b97dde12ba6951bd58c4b0a";
+const AD_KEY = "e397f421922f7c88a9daa76380ea6307";
 
 const AD_URL =
-  "https://bauval.org/22/194ee71c3b97dde12ba6951bd58c4b0a";
+  "https://bauval.org/22/e397f421922f7c88a9daa76380ea6307";
 
 export const AdBanner: React.FC<AdBannerProps> = ({
   show = true,
@@ -55,12 +55,12 @@ export const AdBanner: React.FC<AdBannerProps> = ({
     script.src = AD_URL;
 
     script.onload = () => {
-      console.info("Adsterra banner script loaded.");
+      console.info("Adsterra 728x90 banner script loaded.");
     };
 
     script.onerror = () => {
       console.error(
-        "Adsterra connection failed. Check the network and ad server."
+        "Adsterra banner failed to load. Check network or ad server."
       );
 
       container.dataset.initialized = "false";
