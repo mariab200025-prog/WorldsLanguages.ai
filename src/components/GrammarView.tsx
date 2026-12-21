@@ -33,6 +33,39 @@ interface GrammarViewProps {
 
 const lessonCache = new LruTtlCache<GrammarLessonResponse>(32, 30 * 60 * 1000);
 
+// Protect the page from incomplete API responses or stale cached data.
+const SAFE_GRAMMAR_TOPICS = Array.isArray(GRAMMAR_TOPICS)
+  ? GRAMMAR_TOPICS.filter((topic) => topic && typeof topic.id === 'string' && typeof topic.name === 'string')
+  : [];
+
+function normalizeGrammarLesson(value: unknown): GrammarLessonResponse | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<GrammarLessonResponse>;
+  const asText = (item: unknown, fallback = '') =>
+    typeof item === 'string' ? item : fallback;
+
+  return {
+    title: asText(raw.title, 'Grammar lesson'),
+    overview: asText(raw.overview),
+    coreFormula: asText(raw.coreFormula),
+    rules: Array.isArray(raw.rules) ? raw.rules.filter(Boolean) : [],
+    practicalExamples: Array.isArray(raw.practicalExamples) ? raw.practicalExamples.filter(Boolean) : [],
+    aiExamples: Array.isArray(raw.aiExamples) ? raw.aiExamples.filter(Boolean) : [],
+    commonMistakes: Array.isArray(raw.commonMistakes) ? raw.commonMistakes.filter(Boolean) : [],
+    exercises: Array.isArray(raw.exercises)
+      ? raw.exercises.filter((exercise) => exercise && Array.isArray(exercise.options))
+          .map((exercise) => ({ ...exercise, options: exercise.options.filter((option) => typeof option === 'string') }))
+      : [],
+  };
+}
+
+const DEFAULT_GRAMMAR_TOPIC = {
+  id: 'sentence-order',
+  name: 'Core Sentence Structure',
+  summary: 'Learn clear sentence patterns with practical examples and exercises.',
+};
+const GRAMMAR_TOPIC_LIST = SAFE_GRAMMAR_TOPICS.length > 0 ? SAFE_GRAMMAR_TOPICS : [DEFAULT_GRAMMAR_TOPIC];
+
 export function GrammarView({
   nativeLang,
   targetLang,
@@ -46,16 +79,16 @@ export function GrammarView({
   onOpenTargetPicker,
   onNavigate,
 }: GrammarViewProps) {
-  const [selectedTopicId, setSelectedTopicId] = useState<string>(GRAMMAR_TOPICS[0].id);
+  const [selectedTopicId, setSelectedTopicId] = useState<string>(GRAMMAR_TOPIC_LIST[0].id);
   const [customTopic, setCustomTopic] = useState('');
   const effectiveLevel = resolveLearningDifficulty(level, settings);
   const explanationLangCode = resolveExplanationLangCode(nativeLang.code, settings);
   const explanationLang = getLanguageByCode(explanationLangCode) || nativeLang;
   const includeTranslation = settings.showTranslations;
 
-  const initialCacheKey = `${targetLang.code}|${explanationLang.code}|${effectiveLevel}|${includeTranslation ? 1 : 0}|${GRAMMAR_TOPICS[0].id}`;
+  const initialCacheKey = `${targetLang.code}|${explanationLang.code}|${effectiveLevel}|${includeTranslation ? 1 : 0}|${GRAMMAR_TOPIC_LIST[0].id}`;
   const [lesson, setLesson] = useState<GrammarLessonResponse | null>(
-    () => lessonCache.get(initialCacheKey) ?? null
+    () => normalizeGrammarLesson(lessonCache.get(initialCacheKey))
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +97,7 @@ export function GrammarView({
   const tts = useAudioPlaybackTts();
 
   const currentTopic =
-    GRAMMAR_TOPICS.find((t) => t.id === selectedTopicId) ?? {
+    GRAMMAR_TOPIC_LIST.find((t) => t.id === selectedTopicId) ?? {
       id: selectedTopicId,
       name: customTopic.trim() || selectedTopicId,
       summary: 'Custom AI-tailored grammar study module with rules, real-life examples, and exercises.',
@@ -88,7 +121,7 @@ export function GrammarView({
 
     setLoading(true);
     try {
-      const data = await fetchGrammarLesson({
+      const response = await fetchGrammarLesson({
         topic: topicName,
         targetLang: targetLang.name,
         nativeLang: nativeLang.name,
@@ -135,7 +168,7 @@ export function GrammarView({
     });
   };
 
-  const completedSet = useMemo(() => new Set(completedTopicIds), [completedTopicIds]);
+  const completedSet = useMemo(() => new Set(Array.isArray(completedTopicIds) ? completedTopicIds : []), [completedTopicIds]);
 
   return (
     <div data-testid="grammar-studio-page" className="mx-auto max-w-6xl space-y-5 pb-8">
@@ -188,7 +221,7 @@ export function GrammarView({
           aria-label="Grammar topics"
           className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:col-span-4 dark:divide-slate-800 dark:border-slate-800 dark:bg-[#111827]"
         >
-          {GRAMMAR_TOPICS.map((topic, idx) => {
+          {GRAMMAR_TOPIC_LIST.map((topic, idx) => {
             const active = topic.id === selectedTopicId;
             const done = completedSet.has(topic.id);
             return (
@@ -316,7 +349,7 @@ export function GrammarView({
                   Rules &amp; sentence structures
                 </h3>
                 <div className="space-y-3">
-                  {lesson.rules.map((rule, i) => (
+                  {(Array.isArray(lesson.rules) ? lesson.rules : []).map((rule, i) => (
                     <div
                       key={i}
                       className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/60"
@@ -376,7 +409,7 @@ export function GrammarView({
                     Practical real-life examples
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    {lesson.practicalExamples.map((item, idx) => (
+                    {(Array.isArray(lesson.practicalExamples) ? lesson.practicalExamples : []).map((item, idx) => (
                       <div
                         key={idx}
                         className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50"
@@ -425,7 +458,7 @@ export function GrammarView({
                     </button>
                   </div>
                   <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-                    {lesson.aiExamples.map((ex, idx) => (
+                    {(Array.isArray(lesson.aiExamples) ? lesson.aiExamples : []).map((ex, idx) => (
                       <div key={idx} className="flex items-start justify-between gap-3 p-3.5 text-xs">
                         <div>
                           <p dir={targetLang.dir} className="text-sm font-medium text-slate-900 dark:text-white">
@@ -458,13 +491,13 @@ export function GrammarView({
               )}
 
               {/* Common Mistakes */}
-              {lesson.commonMistakes.length > 0 && (
+              {(lesson.commonMistakes?.length ?? 0) > 0 && (
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                     Common mistakes to watch for
                   </h3>
                   <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-                    {lesson.commonMistakes.map((m, i) => (
+                    {(Array.isArray(lesson.commonMistakes) ? lesson.commonMistakes : []).map((m, i) => (
                       <div key={i} className="space-y-1 p-4 text-xs">
                         <p dir={targetLang.dir} className="text-red-700 line-through dark:text-red-400">
                           {m.incorrect}
@@ -482,13 +515,13 @@ export function GrammarView({
               )}
 
               {/* Interactive Exercises */}
-              {lesson.exercises.length > 0 && (
+              {(lesson.exercises?.length ?? 0) > 0 && (
                 <div className="space-y-4">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                     Interactive practice ({Object.keys(answers).length}/{lesson.exercises.length})
                   </h3>
                   <div className="space-y-4">
-                    {lesson.exercises.map((ex, exIdx) => {
+                    {(Array.isArray(lesson.exercises) ? lesson.exercises : []).map((ex, exIdx) => {
                       const picked = answers[exIdx];
                       const answered = picked !== undefined;
                       const isCorrect = picked === ex.correctIndex;
@@ -501,7 +534,7 @@ export function GrammarView({
                             {exIdx + 1}. {ex.prompt}
                           </p>
                           <div className="grid gap-2 sm:grid-cols-2">
-                            {ex.options.map((opt, optIdx) => {
+                            {(Array.isArray(ex.options) ? ex.options : []).map((opt, optIdx) => {
                               const selected = picked === optIdx;
                               const rightOpt = optIdx === ex.correctIndex;
                               let cls =
