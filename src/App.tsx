@@ -280,10 +280,28 @@ const VIEW_TITLES: Record<NavView, string> = {
   settings: 'Settings',
 };
 
+const PATH_TO_VIEW: Record<string, NavView> = {
+  '/': 'home',
+  '/ai-speaking/': 'speaking',
+  '/ai-chat/': 'chat',
+  '/global-live-call/': 'global-chat',
+  '/pronunciation-coach/': 'pronunciation',
+  '/grammar-learning/': 'grammar',
+  '/vocabulary-builder/': 'vocabulary',
+  '/language-quizzes/': 'quiz',
+};
+
 function getInitialView(): NavView {
   if (typeof window === 'undefined') return 'home';
+
+  // The public SEO landing pages are served from /public/<route>/index.html.
+  // If a route ever falls through to the React app, still select its matching view.
+  const pathView = PATH_TO_VIEW[window.location.pathname];
+  if (pathView) return pathView;
+
+  // Keep compatibility with the existing landing-page buttons that use ?view=.
   const param = new URLSearchParams(window.location.search).get('view') as NavView | null;
-  if (param && param in VIEW_TITLES) return param;
+  if (param && Object.prototype.hasOwnProperty.call(VIEW_TITLES, param)) return param;
   return 'home';
 }
 
@@ -970,7 +988,28 @@ function LingoWorldShell() {
   const selectNav = useCallback((view: NavView) => {
     setActiveView(view);
     setMobileMenuOpen(false);
+
+    // Keep the selected section in the URL so refresh and browser navigation
+    // return to the same app section. The SEO landing-page URLs remain unchanged.
+    const nextUrl = new URL(window.location.href);
+    if (view === 'home') {
+      nextUrl.searchParams.delete('view');
+    } else {
+      nextUrl.searchParams.set('view', view);
+    }
+    window.history.pushState({ view }, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    const handleBrowserNavigation = () => {
+      setActiveView(getInitialView());
+      setMobileMenuOpen(false);
+    };
+
+    window.addEventListener('popstate', handleBrowserNavigation);
+    return () => window.removeEventListener('popstate', handleBrowserNavigation);
   }, []);
 
   const handleOpenNativePicker = useCallback(() => setPickerTarget('native'), []);
