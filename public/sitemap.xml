@@ -1,35 +1,45 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
   <url>
     <loc>https://worldslanguages.dpdns.org/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
+
   <url>
     <loc>https://worldslanguages.dpdns.org/ai-speaking/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
+
   <url>
     <loc>https://worldslanguages.dpdns.org/ai-chat/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
+
   <url>
     <loc>https://worldslanguages.dpdns.org/pronunciation-coach/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
+
   <url>
     <loc>https://worldslanguages.dpdns.org/grammar-learning/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
+
   <url>
     <loc>https://worldslanguages.dpdns.org/vocabulary-builder/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
+
   <url>
     <loc>https://worldslanguages.dpdns.org/language-quizzes/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
+
   <url>
     <loc>https://worldslanguages.dpdns.org/global-live-call/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
+
 </urlset>
