@@ -477,6 +477,19 @@ async function startServer() {
 
   const app = express();
   app.set('trust proxy', 1);
+  if (isProduction) {
+    app.use((req, res, next) => {
+      const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      if (forwardedProto === 'http') {
+        res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
+        return;
+      }
+      next();
+    });
+  }
   app.use(corsAndTimingMiddleware);
   app.use(gzipResponseMiddleware);
   app.use(express.json({ limit: '12mb' }));
