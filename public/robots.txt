@@ -1,3 +1,4 @@
+# Public learning pages are crawlable. Account-only application views are marked noindex by the app.
 User-agent: *
 Allow: /
 
