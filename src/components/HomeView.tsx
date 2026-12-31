@@ -1,5 +1,5 @@
 import { AdBanner } from "./AdBanner";
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -26,7 +26,6 @@ import {
   GLOBAL_LIVE_CHAT_IMAGE_URL,
   GRAMMAR_STUDIO_IMAGE_URL,
   QUIZ_STUDIO_IMAGE_URL,
-  SCENARIOS,
   SPEAKING_PRACTICE_IMAGE_URL,
   WEBSITE_LOGO_URL,
 } from '../data/scenarios';
@@ -41,8 +40,8 @@ import type {
   LanguageConfig,
   NavView,
   ProficiencyLevel,
-  ScenarioConfig,
   SpeakingSessionRecord,
+  ScenarioConfig,
   UserProfile,
 } from '../types';
 
@@ -66,15 +65,6 @@ const PREVIEW_LABELS: Record<RobotTutorState, string> = {
   EXPLAINING: 'Explain',
   GOODBYE: 'Wave Bye',
 };
-
-const SCENARIO_CATEGORIES: Array<'All' | ScenarioConfig['category']> = [
-  'All',
-  'Social',
-  'Daily Life',
-  'Travel',
-  'Career',
-  'Academic',
-];
 
 interface HomeViewProps {
   profile: UserProfile;
@@ -107,7 +97,6 @@ export function HomeView({
   grammarCompletedCount,
   recentSessions,
   onNavigate,
-  onStartScenario,
   onOpenNativePicker,
   onOpenTargetPicker,
   onSwapLanguages,
@@ -115,15 +104,8 @@ export function HomeView({
 }: HomeViewProps) {
   const [previewState, setPreviewState] = useState<RobotTutorState>('GREETING');
   const [previewAudioSpeaking, setPreviewAudioSpeaking] = useState(false);
-  const [scenarioCategory, setScenarioCategory] =
-    useState<'All' | ScenarioConfig['category']>('All');
   const previewVisemesRef = useRef<LipSyncVisemes>({ ...SILENT_VISEMES });
   const previewTimerRef = useRef<number | null>(null);
-
-  const filteredScenarios = useMemo(() => {
-    if (scenarioCategory === 'All') return SCENARIOS;
-    return SCENARIOS.filter((sc) => sc.category === scenarioCategory);
-  }, [scenarioCategory]);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -216,12 +198,12 @@ export function HomeView({
               </p>
             </div>
             <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              Speak naturally with LingoBot, your human-like AI language tutor
+              Learn and communicate across languages
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Welcome, {profile.name}. Pick your native and target language below to practice live
-              speaking, receive gentle explanations in {nativeLang.name}, connect globally by voice
-              and video, and master grammar and vocabulary.
+              Welcome, {profile.name}. WorldsLanguages is an online language learning platform designed to
+              help people build practical language skills and communicate across languages. Choose
+              your language pair and explore learning activities that support your goals.
             </p>
           </div>
 
@@ -409,323 +391,40 @@ export function HomeView({
         ))}
       </section>
 
-      {/* Flagship Experience Showcases: Speaking Practice + Global Live Call & Chat */}
-      <section aria-label="Live practice rooms" className="grid gap-6 lg:grid-cols-2">
-        <article
-          data-testid="home-showcase-speaking"
-          className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]"
-        >
-          <div className="aspect-[1200/896] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-            <img
-              src={SPEAKING_PRACTICE_IMAGE_URL}
-              alt="Live Speaking Room practice on WorldsLanguages.com"
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <div className="flex flex-1 flex-col justify-between gap-4 p-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-400">
-                <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Real-Time AI Speaking Tutor</span>
-              </div>
-              <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-                Speaking Practice with Animated LingoBot
-              </h2>
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Hold natural, hands-free voice conversations with instant streaming speech replies,
-                synchronized expressions, native-language explanations in {nativeLang.name}, and
-                gentle grammar corrections.
-              </p>
-            </div>
-            <div>
-              <button
-                type="button"
-                onClick={() => onNavigate('speaking')}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
-              >
-                <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Start Speaking</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </article>
-
-        <article
-          data-testid="home-showcase-global-chat"
-          className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]"
-        >
-          <div className="aspect-[1200/896] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-            <img
-              src={GLOBAL_LIVE_CHAT_IMAGE_URL}
-              alt="Global Live Call and Chat on WorldsLanguages.com"
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <div className="flex flex-1 flex-col justify-between gap-4 p-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                <Video className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Worldwide Community Practice</span>
-              </div>
-              <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-                Global Live Call &amp; Chat
-              </h2>
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Practice real languages with learners worldwide inside live text rooms, direct
-                messages, and 1:1 or group video calls backed by consent-based safety controls.
-              </p>
-            </div>
-            <div>
-              <button
-                type="button"
-                onClick={() => onNavigate('global-chat')}
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500"
-              >
-                <Video className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Join Global Live Call &amp; Chat</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      {/* Complete Learning Studios & Platform Features */}
-      <section aria-label="Learning tools and studios" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-              Complete Learning Studios
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Every study studio unlocked and connected across your {targetLang.name} journey
-            </p>
-          </div>
-        </div>
-
-        {/* Visual Showcase Cards for AI Chat, Grammar Studio & Interactive Quiz Studio */}
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            {
-              view: 'chat' as NavView,
-              title: 'AI Language Chat',
-              imageUrl: AI_CHAT_IMAGE_URL,
-              alt: 'AI Language Chat workspace on WorldsLanguages.com',
-              desc: 'Natural conversation, instant grammar check, smart rewrites, translations, and idioms.',
-              cta: 'Open AI Chat',
-            },
-            {
-              view: 'grammar' as NavView,
-              title: 'Grammar Studio',
-              imageUrl: GRAMMAR_STUDIO_IMAGE_URL,
-              alt: 'Grammar Studio lessons on WorldsLanguages.com',
-              desc: `15 core grammar topics explained clearly in ${nativeLang.name} with interactive exercises.`,
-              cta: 'Open Grammar Studio',
-            },
-            {
-              view: 'quiz' as NavView,
-              title: 'Interactive Quiz Studio',
-              imageUrl: QUIZ_STUDIO_IMAGE_URL,
-              alt: 'Interactive Quiz Studio Workspace on WorldsLanguages.com',
-              desc: 'Fresh non-repeating AI quizzes up to 100 questions across 6 interactive formats.',
-              cta: 'Open Quiz Studio',
-            },
-          ].map((card) => (
-            <button
-              key={card.view}
-              type="button"
-              data-testid={`home-studio-card-${card.view}`}
-              onClick={() => onNavigate(card.view)}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left transition-colors hover:border-blue-400 dark:border-slate-800 dark:bg-[#111827] dark:hover:border-blue-600"
+      {/* Keep the homepage focused; detailed module information lives on /features/. */}
+      <section
+        aria-labelledby="home-explore-features"
+        className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-[#111827]"
+      >
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-400">
+            One platform, many ways to learn
+          </p>
+          <h2
+            id="home-explore-features"
+            className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white"
+          >
+            Find the right way to practise
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Explore the learning areas available on WorldsLanguages, compare what each one is
+            designed to help with, and open the activity that matches your current goal.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <a
+              href="/features/"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-                <img
-                  src={card.imageUrl}
-                  alt={card.alt}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                <div className="space-y-1.5">
-                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-                    {card.title}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {card.desc}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 group-hover:underline dark:text-blue-400">
-                  <span>{card.cta}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-
-        {/* Additional Connected Platform Modules */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            {
-              view: 'vocabulary' as NavView,
-              icon: Layers,
-              title: 'Vocabulary Builder',
-              desc: 'Generate, review flashcards, favorite, and export up to 10,000 words.',
-            },
-            {
-              view: 'pronunciation' as NavView,
-              icon: Volume2,
-              title: 'Pronunciation Coach',
-              desc: 'Word-level speech evaluation and targeted phonetic articulation drills.',
-            },
-            {
-              view: 'progress' as NavView,
-              icon: BarChart3,
-              title: 'My Progress',
-              desc: 'Track speaking streaks, minutes spoken, recurring mistakes, and quiz scores.',
-            },
-            {
-              view: 'profile' as NavView,
-              icon: User,
-              title: 'Profile & Account',
-              desc: 'Sync saved words, quiz history, and settings securely across devices.',
-            },
-            {
-              view: 'settings' as NavView,
-              icon: Settings,
-              title: 'Voice & Settings',
-              desc: 'Choose from 10 distinct tutor voices, speech pace, audio engine, and theme.',
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.view}
-                type="button"
-                onClick={() => onNavigate(item.view)}
-                className="group flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-blue-300 dark:border-slate-800 dark:bg-[#111827] dark:hover:border-blue-700"
-              >
-                <div className="space-y-1.5">
-                  <Icon className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {item.desc}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 group-hover:underline dark:text-blue-400">
-                  <span>Open</span>
-                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Interactive Conversation Scenarios Directly on Home */}
-      <section id="home-scenarios" data-testid="home-scenarios-section" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
-              Real-Life Conversation Practice
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Select any real-world scenario below to launch directly into Live Speaking with
-              LingoBot
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter conversation scenarios">
-            {SCENARIO_CATEGORIES.map((cat) => {
-              const active = scenarioCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setScenarioCategory(cat)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? 'bg-blue-700 text-white dark:bg-blue-600'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {filteredScenarios.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              data-testid={`home-scenario-${sc.id}`}
-              onClick={() => onStartScenario(sc)}
-              className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white text-left transition-colors hover:border-blue-400 dark:border-slate-800 dark:bg-[#111827] dark:hover:border-blue-600"
+              Explore Platform Features
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <a
+              href="/?view=profile"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
             >
-              <div>
-                {sc.imageUrl ? (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
-                    <img
-                      src={sc.imageUrl}
-                      alt={sc.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/70">
-                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">
-                      {sc.category}
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      {sc.recommendedLevel}
-                    </span>
-                  </div>
-                )}
-
-                <div className="space-y-2 p-5">
-                  {sc.imageUrl && (
-                    <p className="text-xs font-medium text-blue-700 dark:text-blue-400">
-                      {sc.category} · {sc.recommendedLevel}
-                    </p>
-                  )}
-                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">
-                    {sc.title}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {sc.summary}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-slate-700 dark:text-slate-200">Goal:</span>{' '}
-                    {sc.learnerGoal}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-xs font-semibold text-blue-700 dark:border-slate-800 dark:text-blue-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Practice in Live Room</span>
-                </span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </div>
-            </button>
-          ))}
+              Sign in / Create account
+            </a>
+          </div>
         </div>
       </section>
 
