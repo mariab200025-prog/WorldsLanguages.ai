@@ -310,6 +310,21 @@ function LingoWorldShell() {
   const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const [vaultSnapshot, setVaultSnapshot] = useState<UserProvidersSnapshot | null>(null);
   const [activeView, setActiveView] = useState<NavView>(getInitialView);
+
+  // Keep account-only application views out of search results. Public learning
+  // landing pages are separate static documents with their own index directives.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const privateViews: NavView[] = ['profile', 'progress', 'settings'];
+    const robotsValue = privateViews.includes(activeView) ? 'noindex,follow' : 'index,follow';
+    let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.name = 'robots';
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.content = robotsValue;
+  }, [activeView]);
   const [activeScenario, setActiveScenario] = useState<ScenarioConfig>(SCENARIOS[0]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<'native' | 'target' | null>(null);
